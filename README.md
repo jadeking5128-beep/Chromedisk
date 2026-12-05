@@ -4,13 +4,14 @@ Chromedisk is a browser-first music player with a liquid-glass and polished-chro
 
 ## Built-in sources
 
+- **YouTube** — primary catalog when a YouTube Data API v3 key is configured. Search results use the official Data API; playback uses YouTube's official embedded IFrame player. Chromedisk does not extract direct audio streams from YouTube.
 - **Audius** — independent music discovery and direct MP3 streaming through its public discovery infrastructure.
 - **Jamendo** — independent catalog search and MP3 VBR streams. Add your own Jamendo read-only `client_id` in Settings. Track license metadata is retained; usage must follow the artist's license and Jamendo's API terms.
 - **SoundCloud** — public, playable-track search and stream resolution. Requires a registered SoundCloud application and an OAuth access token entered in Settings. Restricted, blocked or non-progressive tracks may not play.
 - **Internet Archive** — audio search with license metadata checks. Only items with explicit Creative Commons or public-domain license metadata are considered; available formats vary by item.
 - **Radio Browser** — live internet radio discovery and playback. Radio availability and stream reliability are controlled by station operators.
 
-Jamendo and SoundCloud credentials are stored in the current browser's local storage. A SoundCloud access token is sensitive: do not share it or enter a client secret. Clear credentials from Settings or browser storage when no longer needed. Credentials are not synced across devices.
+The YouTube API key, Jamendo client ID and SoundCloud access token are stored in the current browser's local storage. A SoundCloud access token is sensitive: do not share it or enter a client secret. Clear credentials from Settings or browser storage when no longer needed. Credentials are not synced across devices.
 
 ## Player features
 
@@ -23,6 +24,15 @@ Jamendo and SoundCloud credentials are stored in the current browser's local sto
 - Three-band browser equalizer where supported. External streams may bypass Web Audio processing to avoid playback/CORS failures.
 - LRCLIB lyrics lookup.
 - Optional user-hosted provider modules, including background exact-match FLAC upgrades.
+
+## YouTube setup
+
+1. Create or select a project in Google Cloud Console.
+2. Enable YouTube Data API v3 for that project.
+3. Create an API key and restrict it to the YouTube Data API and the Chromedisk website's HTTP referrers.
+4. Open Chromedisk Settings, paste the key and save it.
+
+The browser uses the key for YouTube search. Protect it with API restrictions and monitor its quota in Google Cloud. The default YouTube Data API quota includes a separate search request allowance; it is not unlimited. The embedded player is controlled through the official IFrame Player API.
 
 ## Catalog and quality limitations
 
