@@ -81,7 +81,6 @@ body{overflow-x:hidden;background:radial-gradient(ellipse at 50% -20%,#69718133,
   <div class="section"><div class="section-head"><div><div class="eyebrow">From independent artists</div><h2>Featured tracks</h2><p>YouTube discoveries and your own imported audio.</p></div><button class="text-btn" data-page="search">See all ↗</button></div><div class="grid" id="featured"><div class="loading">Loading discoveries…</div></div></div>
   <p class="source-note">YouTube is the only online catalog. Imported audio remains available in your local library.</p>
  </section>
- </section>
  <section class="page" id="page-search"><div class="subhead"><div class="eyebrow">Catalog search</div><h1>Find your next track.</h1><p>Search YouTube videos available for embedded playback.</p></div><div class="toolbar"><input id="trackQuery" placeholder="Track, artist, album or keyword"><button class="primary" id="trackSearch">Search catalog</button></div><div class="section-head"><div><div class="eyebrow" id="resultsLabel">CURATED</div><h2 id="resultsTitle">Popular discoveries</h2></div></div><div class="list" id="trackResults"><div class="loading">Loading music…</div></div><p class="source-note">YouTube is the only online music catalog. Playback uses YouTube's official embedded player; imported files remain available in Your library.</p></section>
  <section class="page" id="page-library"><div class="subhead"><div class="eyebrow">Your collection</div><h1>Your library.</h1><p>Tracks you've imported or saved on this browser.</p></div><div class="toolbar"><button class="primary" id="importLibrary">＋ Import audio files</button></div><div class="list" id="libraryList"><div class="empty"><strong>Your library is ready.</strong>Import audio files to build a local collection.</div></div></section>
  <section class="page" id="page-liked"><div class="subhead"><div class="eyebrow">Saved for later</div><h1>Liked tracks.</h1><p>Your saved discoveries and local favorites.</p></div><div class="list" id="likedList"><div class="empty">No liked tracks yet.</div></div></section>
@@ -120,17 +119,29 @@ function toast(s){let t=$('#toast');t.textContent=s;t.classList.add('show');clea
 function go(page){
  const target=document.getElementById('page-'+page);
  if(!target){console.warn('Chromedisk: unknown page',page);return}
- document.querySelectorAll('.page').forEach(section=>section.classList.toggle('active',section===target));
- document.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
- window.scrollTo({top:0,behavior:'smooth'});
+ document.querySelectorAll('.page').forEach(section=>{
+  const active=section===target;
+  section.classList.toggle('active',active);
+  section.style.display=active?'block':'none';
+  section.setAttribute('aria-hidden',String(!active));
+ });
+ document.querySelectorAll('[data-page]').forEach(button=>{
+  const active=button.dataset.page===page;
+  button.classList.toggle('active',active);
+  if(active)button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+ window.scrollTo({top:0,behavior:'auto'});
  if(page==='library')renderLocal();
  if(page==='liked')renderLiked();
  if(page==='player'&&current)syncPlayer();
 }
-document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',event=>{
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-page]');
+ if(!button)return;
  event.preventDefault();
  go(button.dataset.page);
-}));
+},true);
 
 async function apiSearch(q){
  const response=await fetch('/api/youtube-search?q='+encodeURIComponent(String(q||'').trim()),{headers:{Accept:'application/json'}});
