@@ -59,7 +59,7 @@ button,.tile,.station,.genre,.nav button{touch-action:manipulation;-webkit-tap-h
  <div class="nav-label">LISTEN</div>
  <nav class="nav">
   <button class="active" data-page="home"><span class="ico">⌂</span>Discover</button>
-  <button data-page="radio"><span class="ico">◉</span>Radio</button>
+  
   <button data-page="search"><span class="ico">⌕</span>Search</button>
   <button data-page="library"><span class="ico">▤</span>Your library</button>
   <button data-page="liked"><span class="ico">♡</span>Liked tracks</button>
@@ -69,27 +69,22 @@ button,.tile,.station,.genre,.nav button{touch-action:manipulation;-webkit-tap-h
 </aside>
 <main class="main">
  <header class="topbar">
-  <label class="searchbox"><span>⌕</span><input id="globalSearch" placeholder="Search tracks, artists, stations..." autocomplete="off"></label>
+  <label class="searchbox"><span>⌕</span><input id="globalSearch" placeholder="Search YouTube..." autocomplete="off"></label>
   <div class="top-actions"><button class="pill" data-page="settings">Audio settings</button><button class="iconbtn" id="importTop" title="Import audio">＋</button></div>
  </header>
  <section class="page active" id="page-home">
-  <div class="hero"><div class="hero-copy"><div class="eyebrow">A wider listening space</div><h1>Sound, in<br>motion.</h1><p>Find independent releases, explore live radio from around the world, and keep your own collection in one place.</p><button class="primary" data-page="search">Explore music ↗</button></div></div>
+  <div class="hero"><div class="hero-copy"><div class="eyebrow">A wider listening space</div><h1>Sound, in<br>motion.</h1><p>Search YouTube and play videos in the official embedded player, alongside audio files in your local library.</p><button class="primary" data-page="search">Explore music ↗</button></div></div>
   <div class="section"><div class="section-head"><div><div class="eyebrow">Choose a direction</div><h2>Explore by mood</h2></div></div><div class="genre-row" id="genres"><button class="genre selected" data-genre="all">All sounds</button><button class="genre" data-genre="rock">Rock</button><button class="genre" data-genre="electronic">Electronic</button><button class="genre" data-genre="jazz">Jazz</button><button class="genre" data-genre="ambient">Ambient</button><button class="genre" data-genre="metal">Metal</button><button class="genre" data-genre="classical">Classical</button><button class="genre" data-genre="hiphop">Hip-hop</button></div></div>
   <div class="section"><div class="section-head"><div><div class="eyebrow">From independent artists</div><h2>Featured tracks</h2><p>Tracks from connected providers and your own library.</p></div><button class="text-btn" data-page="search">See all ↗</button></div><div class="grid" id="featured"><div class="loading">Loading discoveries…</div></div></div>
-  <div class="section"><div class="section-head"><div><div class="eyebrow">Across the dial</div><h2>Radio picks</h2><p>Live stations indexed by Radio Browser.</p></div><button class="text-btn" data-page="radio">Open radio ↗</button></div><div class="radio-list" id="radioPicks"><div class="loading">Finding stations…</div></div></div>
-  <p class="source-note">Music discovery comes from the provider modules you connect. Live radio is provided by independent broadcasters.</p>
+  <p class="source-note">YouTube is the only online catalog. Imported audio remains available in your local library.</p>
  </section>
- <section class="page" id="page-radio"><div class="subhead"><div class="eyebrow">Live audio</div><h1>Radio, everywhere.</h1><p>Browse community-indexed stations. Select a station to start its live stream.</p></div><div class="toolbar"><input id="radioQuery" placeholder="Station, genre or country"><select id="radioGenre"><option value="">All genres</option><option>rock</option><option>metal</option><option>jazz</option><option>electronic</option><option>classical</option><option>news</option><option>ambient</option><option>pop</option></select><button class="primary" id="radioSearch">Find stations</button></div><div class="radio-list" id="radioResults"><div class="loading">Loading stations…</div></div><p class="source-note">Radio Browser is a community-maintained directory. A station may be offline or restrict playback in some browsers or regions.</p></section>
- <section class="page" id="page-search"><div class="subhead"><div class="eyebrow">Catalog search</div><h1>Find your next track.</h1><p>Search tracks from your connected music providers.</p></div><div class="toolbar"><input id="trackQuery" placeholder="Track, artist, album or keyword"><button class="primary" id="trackSearch">Search catalog</button></div><div class="section-head"><div><div class="eyebrow" id="resultsLabel">CURATED</div><h2 id="resultsTitle">Popular discoveries</h2></div></div><div class="list" id="trackResults"><div class="loading">Loading music…</div></div><p class="source-note">Search uses YouTube when an API key is configured; playback runs in YouTube's official embedded player. Without a key, Chromedisk falls back to its independent catalogs.</p></section>
+ </section>
+ <section class="page" id="page-search"><div class="subhead"><div class="eyebrow">Catalog search</div><h1>Find your next track.</h1><p>Search YouTube videos available for embedded playback.</p></div><div class="toolbar"><input id="trackQuery" placeholder="Track, artist, album or keyword"><button class="primary" id="trackSearch">Search catalog</button></div><div class="section-head"><div><div class="eyebrow" id="resultsLabel">CURATED</div><h2 id="resultsTitle">Popular discoveries</h2></div></div><div class="list" id="trackResults"><div class="loading">Loading music…</div></div><p class="source-note">YouTube is the only online music catalog. Playback uses YouTube's official embedded player; imported files remain available in Your library.</p></section>
  <section class="page" id="page-library"><div class="subhead"><div class="eyebrow">Your collection</div><h1>Your library.</h1><p>Tracks you've imported or saved on this browser.</p></div><div class="toolbar"><button class="primary" id="importLibrary">＋ Import audio files</button></div><div class="list" id="libraryList"><div class="empty"><strong>Your library is ready.</strong>Import audio files to build a local collection.</div></div></section>
  <section class="page" id="page-liked"><div class="subhead"><div class="eyebrow">Saved for later</div><h1>Liked tracks.</h1><p>Your saved discoveries and local favorites.</p></div><div class="list" id="likedList"><div class="empty">No liked tracks yet.</div></div></section>
  <section class="page" id="page-player"><div class="subhead"><div class="eyebrow">Listening now</div><h1>Now playing.</h1></div><div class="player-page"><div class="player-cover" id="bigCover">C.</div><div class="player-info"><div class="eyebrow" id="playerSource">CHROMEDISK PLAYER</div><h1 id="bigTitle">Nothing playing</h1><p id="bigArtist">Choose a track or live station.</p><div class="transport"><button id="shuffleBtn" title="Shuffle">⤨</button><button id="prevBtn" title="Previous">|◀</button><button class="bigplay" id="bigPlay">▶</button><button id="nextBtn" title="Next">▶|</button><button id="repeatBtn" title="Repeat">↻</button></div><input class="seek" id="seek" type="range" min="0" max="1000" value="0"><div class="time"><span id="currentTime">0:00</span><span id="duration">0:00</span></div><div class="player-tools"><button id="likeCurrent">♡ Like</button><button id="showLyrics">Lyrics ↗</button><button data-page="settings">Audio controls</button></div><div class="lyrics hide" id="lyrics"></div></div></div></section>
- <section class="page" id="page-settings"><div class="subhead"><div class="eyebrow">Playback & source configuration</div><h1>Settings.</h1><p>Configure your listening experience and catalog connection.</p></div><div class="settings">
-  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">PRIMARY MUSIC SEARCH</span><h3>YouTube</h3><p>Search the YouTube catalog and play videos through the official embedded player.</p></div><span class="provider-state">OFFICIAL API</span></div><div class="provider-add"><input id="youtubeApiKey" type="password" placeholder="Google Cloud YouTube Data API key" autocomplete="off"><button class="primary" id="saveYoutubeKey" type="button">Save key</button></div><p class="provider-hint">Create a Google Cloud project, enable YouTube Data API v3 and create an API key. Restrict the key to this website's HTTP referrers and the YouTube Data API. The key is stored in this browser. Search quota is limited by Google; this is not unlimited.</p></div>
-  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">PRIMARY STREAM PROVIDER</span><h3>Audius</h3><p>Independent music discovery with track search, trending catalogue data, artwork and direct browser streaming.</p></div><span class="provider-state">BUILT IN</span></div><p class="provider-hint">Read-only discovery works through Audius public infrastructure. Stream availability and catalogue coverage depend on the artist's track settings. Audius streams MP3; it is not a universal FLAC source.</p></div>
-  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">INDEPENDENT MUSIC CATALOG</span><h3>Jamendo</h3><p>Search and stream independent releases with artist-provided licensing information.</p></div><span class="provider-state">API CLIENT ID</span></div><div class="provider-add"><input id="jamendoClientId" type="text" placeholder="Your Jamendo client_id" autocomplete="off"><button class="primary" id="saveJamendo" type="button">Save ID</button></div><p class="provider-hint">Create a read-only app in the Jamendo developer portal. The client ID is stored in this browser only. Tracks are streamed in MP3 VBR for broad browser compatibility; license details remain attached to each result.</p></div>
-  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">CREATOR CATALOG</span><h3>SoundCloud</h3><p>Search public, playable tracks and resolve their official stream URLs.</p></div><span class="provider-state">OAUTH TOKEN</span></div><div class="provider-add"><input id="soundcloudToken" type="password" placeholder="SoundCloud OAuth access token" autocomplete="off"><button class="primary" id="saveSoundCloud" type="button">Save token</button></div><p class="provider-hint">Requires a registered SoundCloud application and an OAuth access token. Never paste your client secret here. The token is stored only in this browser. Tracks blocked by creator, region or platform restrictions are excluded.</p></div>
-  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">EXTEND YOUR LIBRARY</span><h3>Provider modules</h3><p>Connect a compatible, user-hosted music provider. Chromedisk has no paid API dependency.</p></div><span class="provider-state">LOCAL CONFIG</span></div><div class="provider-add"><input id="providerUrl" type="url" placeholder="https://provider.example/manifest.json" autocomplete="url"><button class="primary" id="addProvider" type="button">＋ Connect</button></div><div id="providerList" class="provider-list"><div class="provider-empty">No provider modules connected.</div></div><p class="provider-hint">Modules must expose a public HTTPS manifest and allow browser CORS. See the provider protocol in the project README. Only connect providers you trust.</p></div>
+ <section class="page" id="page-settings"><div class="subhead"><div class="eyebrow">Playback configuration</div><h1>Settings.</h1><p>YouTube search is securely connected through the Vercel server environment.</p></div><div class="settings">
+  <div class="setting provider-panel"><div class="provider-head"><div><span class="eyebrow">ONLINE MUSIC CATALOG</span><h3>YouTube</h3><p>Search results come from YouTube Data API v3. Playback is handled by the official embedded player.</p></div><span class="provider-state">SERVER CONNECTED</span></div><p class="provider-hint">The API key is stored in Vercel as <strong>YOUTUBE_API_KEY</strong> and is never sent to the browser. Search quota and video availability are controlled by Google and each video owner.</p></div>
   <div class="setting"><h3>Output volume</h3><p>Browser audio output level.</p><input id="volume" type="range" min="0" max="1" step=".01" value=".85"></div>
   <div class="setting"><h3>Playback speed</h3><p>Adjust supported track playback speed.</p><select id="speed"><option value=".75">0.75×</option><option value=".9">0.9×</option><option value="1" selected>1× Normal</option><option value="1.1">1.1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></div>
   <div class="setting"><h3>Equalizer · Low / Mid / High</h3><p>Three-band browser equalizer. Browser support varies by device.</p><label>Low <input id="eqLow" type="range" min="-12" max="12" value="0"></label><label>Mid <input id="eqMid" type="range" min="-12" max="12" value="0"></label><label>High <input id="eqHigh" type="range" min="-12" max="12" value="0"></label></div>
@@ -101,7 +96,7 @@ button,.tile,.station,.genre,.nav button{touch-action:manipulation;-webkit-tap-h
  <div><div class="mini-controls"><button id="miniPrev">|◀</button><button class="mini-play" id="miniPlay">▶</button><button id="miniNext">▶|</button></div><div class="mini-progress"><span id="miniCurrent">0:00</span><input id="miniSeek" type="range" min="0" max="1000" value="0"><span id="miniDuration">0:00</span></div></div>
  <div class="mini-right"><button id="miniLike">♡</button><button data-page="player">EXPAND ↗</button></div>
 </div>
-<nav class="mobile-nav"><button class="active" data-page="home"><span class="ico">⌂</span>Discover</button><button data-page="radio"><span class="ico">◉</span>Radio</button><button data-page="search"><span class="ico">⌕</span>Search</button><button data-page="library"><span class="ico">▤</span>Library</button><button data-page="player"><span class="ico">♫</span>Player</button></nav>
+<nav class="mobile-nav"><button class="active" data-page="home"><span class="ico">⌂</span>Discover</button><button data-page="search"><span class="ico">⌕</span>Search</button><button data-page="library"><span class="ico">▤</span>Library</button><button data-page="player"><span class="ico">♫</span>Player</button></nav>
 </div>
 <div class="toast" id="toast"></div><input id="fileInput" type="file" accept="audio/*" multiple hidden><audio id="audio" preload="none"></audio>
 <script>
@@ -115,98 +110,15 @@ function toast(s){let t=$('#toast');t.textContent=s;t.classList.add('show');clea
 function go(page){$$('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));$$('[data-page]').forEach(x=>x.classList.toggle('active',x.dataset.page===page));window.scrollTo({top:0,behavior:'smooth'});if(page==='library')renderLocal();if(page==='liked')renderLiked()}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 
-async function searchInternetArchive(q){
- const clean=String(q||'').trim().replace(/[^a-zA-Z0-9 ]/g,' ').replace(/\s+/g,' ').slice(0,100);
- if(!clean)return[];
- const phrase='"'+clean+'"';
- const params=new URLSearchParams({q:'mediatype:audio AND (title:'+phrase+' OR creator:'+phrase+' OR subject:'+phrase+')',rows:'18',page:'1',output:'json'});
- ['identifier','title','creator','year'].forEach(x=>params.append('fl[]',x));
- params.append('sort[]','downloads desc');
- const response=await fetch('https://archive.org/advancedsearch.php?'+params.toString(),{headers:{Accept:'application/json'}});
- if(!response.ok)throw Error('Internet Archive search unavailable ('+response.status+').');
- const data=await response.json(),docs=data.response?.docs||[];
- const records=await Promise.all(docs.slice(0,14).map(async doc=>{
-  try{
-   const r=await fetch('https://archive.org/metadata/'+encodeURIComponent(doc.identifier),{headers:{Accept:'application/json'}});
-   if(!r.ok)return null;
-   const meta=await r.json(),m=meta.metadata||{},license=String(m.licenseurl||m.licenseUrl||m.license||'');
-   if(!/creativecommons\.org|publicdomain/i.test(license))return null;
-   const audioFiles=(meta.files||[]).filter(file=>/\.(flac|wav|aiff|alac|ogg|opus|mp3)$/i.test(file.name||'')&&!/thumb|sample|preview|torrent/i.test(file.name||'')&&file.source!=='metadata');
-   if(!audioFiles.length)return null;
-   const rank=name=>/\.flac$/i.test(name)?0:/\.(wav|aiff|alac)$/i.test(name)?1:/\.(ogg|opus)$/i.test(name)?2:/\.mp3$/i.test(name)?3:4;
-   audioFiles.sort((a,b)=>rank(a.name)-rank(b.name)||Number(b.size||0)-Number(a.size||0));
-   const file=audioFiles[0],path=String(file.name).split('/').map(encodeURIComponent).join('/');
-   const creator=Array.isArray(m.creator)?m.creator.join(', '):(m.creator||'Internet Archive contributor');
-   const format=(String(file.name).split('.').pop()||'audio').toLowerCase();
-   const lossless=['flac','wav','aiff','alac'].includes(format);
-   const torrentFile=(meta.files||[]).find(x=>/_archive\.torrent$/i.test(x.name||''));
-   const torrentUrl=torrentFile?'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+String(torrentFile.name).split('/').map(encodeURIComponent).join('/'):null;
-   return{id:'ia:'+doc.identifier+':'+file.name,title:m.title||doc.title||'Untitled recording',artist:creator,album:'Internet Archive',image:'https://archive.org/services/img/'+encodeURIComponent(doc.identifier),duration:Number(m.runtime)||0,source:'Internet Archive · '+(license.toLowerCase().includes('publicdomain')?'Public Domain':'Creative Commons'),url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+path,format,quality:lossless?format.toUpperCase()+' · Lossless':format.toUpperCase(),torrentUrl,license,liked:false};
-  }catch(e){console.warn('Archive item skipped:',doc.identifier,e);return null}
- }));
- return records.filter(Boolean);
-}
-async function searchAudius(q){
- const base='https://discoveryprovider.audius.co/v1';
- const params=new URLSearchParams({query:String(q||'').trim(),limit:'24',sort_method:'relevant',app_name:'Chromedisk'});
- const response=await fetch(base+'/tracks/search?'+params.toString(),{headers:{Accept:'application/json'}});
- if(!response.ok)throw Error('Audius search unavailable ('+response.status+').');
- const payload=await response.json(),tracks=Array.isArray(payload.data)?payload.data:[];
- return tracks.filter(t=>t&&t.id&&t.is_streamable!==false).map(t=>{
-  const art=t.artwork&&typeof t.artwork==='object'?(t.artwork['480x480']||t.artwork['150x150']||''):(t.artwork||'');
-  const stream=base+'/tracks/'+encodeURIComponent(t.id)+'/stream?app_name=Chromedisk';
-  return{id:'aud:'+t.id,title:t.title||'Untitled track',artist:t.user?.name||t.artist||'Audius artist',album:t.release_name||'Audius',image:art,duration:Number(t.duration)||0,source:'Audius',url:stream,format:'mp3',quality:'Audius stream · MP3',permalink:t.permalink?'https://audius.co'+t.permalink:'https://audius.co',liked:false};
- });
-}
-async function searchJamendo(q){
- const clientId=localStorage.getItem('chromedisk-jamendo-client-id')||'';
- if(!clientId)return[];
- const params=new URLSearchParams({client_id:clientId,format:'json',limit:'24',search:String(q||'').trim(),audioformat:'mp32',type:'single albumtrack',include:'licenses',imagesize:'300'});
- const response=await fetch('https://api.jamendo.com/v3.0/tracks/?'+params.toString(),{headers:{Accept:'application/json'}});
- if(!response.ok)throw Error('Jamendo search unavailable ('+response.status+').');
- const payload=await response.json(),tracks=Array.isArray(payload.results)?payload.results:[];
- return tracks.filter(t=>t&&t.id&&t.audio&&/^https:\/\//i.test(t.audio)).map(t=>({
-  id:'jam:'+t.id,title:t.name||'Untitled track',artist:t.artist_name||'Jamendo artist',album:t.album_name||'Single',
-  image:t.image||t.album_image||'',duration:Number(t.duration)||0,source:'Jamendo',url:t.audio,format:'mp3',
-  quality:'MP3 VBR',license:t.license_ccurl||'',permalink:t.shareurl||t.shorturl||'',liked:false
- }));
-}
-function soundCloudToken(){return localStorage.getItem('chromedisk-soundcloud-token')||''}
-async function searchSoundCloud(q){
- const token=soundCloudToken();if(!token)return[];
- const params=new URLSearchParams({q:String(q||'').trim(),access:'playable',limit:'24',linked_partitioning:'true'});
- const response=await fetch('https://api.soundcloud.com/tracks?'+params.toString(),{headers:{Accept:'application/json',Authorization:'OAuth '+token}});
- if(!response.ok)throw Error('SoundCloud search unavailable ('+response.status+').');
- const payload=await response.json(),tracks=Array.isArray(payload)?payload:(payload.collection||[]);
- return tracks.filter(t=>t&&t.urn&&t.access!=='blocked').map(t=>({
-  id:'sc:'+t.urn,title:t.title||'Untitled track',artist:t.user?.username||t.publisher_metadata?.artist||'SoundCloud creator',
-  album:t.publisher_metadata?.album_title||'SoundCloud',image:String(t.artwork_url||t.user?.avatar_url||'').replace('-large.','-t500x500.'),
-  duration:Math.round(Number(t.duration)||0)/1000,source:'SoundCloud',url:'',streamResolver:'soundcloud',streamUrn:t.urn,
-  format:'stream',quality:t.access==='preview'?'Preview':'Playable stream',permalink:t.permalink_url||'',liked:false
- }));
-}
-async function resolveSoundCloudStream(track){
- const token=soundCloudToken();if(!token)throw Error('Add a SoundCloud OAuth token in Settings.');
- const endpoint='https://api.soundcloud.com/tracks/'+encodeURIComponent(track.streamUrn)+'/streams';
- const response=await fetch(endpoint,{headers:{Accept:'application/json',Authorization:'OAuth '+token}});
- if(!response.ok)throw Error('SoundCloud could not resolve this track ('+response.status+').');
- const payload=await response.json(),items=Array.isArray(payload.transcodings)?payload.transcodings:[];
- const progressive=items.find(x=>x.format?.protocol==='progressive')||items.find(x=>x.format?.mime_type==='audio/mpeg');
- if(!progressive?.url)throw Error('This track has no browser-compatible progressive stream.');
- const resolved=await fetch(progressive.url,{headers:{Accept:'application/json',Authorization:'OAuth '+token}});
- if(!resolved.ok)throw Error('SoundCloud stream URL request failed ('+resolved.status+').');
- const data=await resolved.json(),url=data.url||data.location;
- if(!url||!/^https:\/\//i.test(url))throw Error('SoundCloud returned no playable stream URL.');
- return url;
-}
-function youtubeApiKey(){return localStorage.getItem('chromedisk-youtube-api-key')||''}
-async function searchYouTube(q){
- const key=youtubeApiKey();if(!key)return[];
- const params=new URLSearchParams({part:'snippet',q:String(q||'').trim(),type:'video',maxResults:'25',order:'relevance',videoEmbeddable:'true',videoSyndicated:'true',key});
- const response=await fetch('https://www.googleapis.com/youtube/v3/search?'+params.toString(),{headers:{Accept:'application/json'}});
+async function apiSearch(q){
+ const response=await fetch('/api/youtube-search?q='+encodeURIComponent(String(q||'').trim()),{headers:{Accept:'application/json'}});
  const payload=await response.json().catch(()=>({}));
- if(!response.ok)throw Error(payload.error?.message||'YouTube search failed ('+response.status+').');
- return(payload.items||[]).filter(x=>x.id?.videoId).map(x=>({id:'yt:'+x.id.videoId,videoId:x.id.videoId,title:x.snippet?.title||'Untitled video',artist:x.snippet?.channelTitle||'YouTube creator',album:'YouTube',image:x.snippet?.thumbnails?.high?.url||x.snippet?.thumbnails?.medium?.url||x.snippet?.thumbnails?.default?.url||'',duration:0,source:'YouTube',url:'',format:'video',quality:'YouTube · embedded playback',permalink:'https://www.youtube.com/watch?v='+x.id.videoId,liked:false}));
+ if(!response.ok)throw Error(payload.error||'YouTube search failed ('+response.status+').');
+ return (payload.items||[]).filter(item=>item.videoId).map(item=>({
+  id:'yt:'+item.videoId,videoId:item.videoId,title:item.title||'Untitled video',artist:item.artist||'YouTube creator',
+  album:'YouTube',image:item.image||'',duration:0,source:'YouTube',url:'',format:'video',
+  quality:'YouTube · embedded playback',permalink:'https://www.youtube.com/watch?v='+item.videoId,liked:false
+ }));
 }
 let ytPlayer=null,ytApiPromise=null,ytProgressTimer=null;
 const isYouTubeTrack=t=>!!(t&&t.source==='YouTube'&&t.videoId);
@@ -251,15 +163,11 @@ async function apiSearch(q){
 function art(url,cls='art'){return '<div class="'+cls+'">'+(url?'<img loading="lazy" src="'+esc(url)+'" alt="">':'<span class="placeholder">C.</span>')+'</div>'}
 function tile(t){return '<button class="tile" data-track="'+esc(t.id)+'">'+art(t.image)+'<strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></button>'}
 function renderTiles(items,target){$(target).innerHTML=items.length?items.map(tile).join(''):'<div class="empty">No tracks found.</div>';$(target).querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playTrack(b.dataset.track))}
-function row(t,i){return '<div class="row"><span class="row-num">'+String(i+1).padStart(2,'0')+'</span><div class="row-main"><div class="row-art">'+(t.image?'<img src="'+esc(t.image)+'" alt="">':'C.')+'</div><div style="min-width:0"><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+' · '+esc(t.album||t.source||'')+' · '+esc(String(t.quality||t.format||'').toUpperCase())+'</small></div></div><span class="row-meta">'+esc(t.source||'Jamendo')+'</span><span class="row-meta duration">'+fmt(t.duration)+'</span><button class="playbtn" data-track="'+esc(t.id)+'" title="Play">▶</button>'+(t.torrentUrl?'<a class="provider-test" href="'+esc(t.torrentUrl)+'" target="_blank" rel="noopener noreferrer" title="Download the archive torrent">TORRENT</a>':'')+'</div>'}
+function row(t,i){return '<div class="row"><span class="row-num">'+String(i+1).padStart(2,'0')+'</span><div class="row-main"><div class="row-art">'+(t.image?'<img src="'+esc(t.image)+'" alt="">':'C.')+'</div><div style="min-width:0"><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+' · '+esc(t.album||t.source||'')+' · '+esc(String(t.quality||t.format||'').toUpperCase())+'</small></div></div><span class="row-meta">'+esc(t.source||'YouTube')+'</span><span class="row-meta duration">'+fmt(t.duration)+'</span><button class="playbtn" data-track="'+esc(t.id)+'" title="Play">▶</button>'+'</div>'}
 function renderRows(items,target){$(target).innerHTML=items.length?items.map(row).join(''):'<div class="empty">Nothing here yet.</div>';$(target).querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playTrack(b.dataset.track))}
 function registerTracks(items){items.forEach(t=>{if(!catalog.some(x=>x.id===t.id))catalog.push(t)})}
-async function loadFeatured(tag=''){try{let items=await apiSearch(tag?tag+' music official audio':'new music official audio');registerTracks(items);renderTiles(items.slice(0,10),'#featured');if(tag){$('#resultsTitle').textContent=tag+' discoveries';renderRows(items,'#trackResults')}}catch(e){$('#featured').innerHTML='<div class="empty">'+esc(e.message)+'. Connect a compatible provider module in Settings.</div>';$('#trackResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-async function loadRadio(params={},target='#radioPicks'){try{let q=new URLSearchParams({hidebroken:'true',limit:'8',order:'clicktrend',reverse:'true',...params});let res=await fetch('https://de1.api.radio-browser.info/json/stations/search?'+q);if(!res.ok)throw Error();let stations=await res.json();stations=stations.filter(s=>s.url_resolved&&s.lastcheckok===1);$(target).innerHTML=stations.length?stations.map(stationCard).join(''):'<div class="empty">No stations found.</div>';$(target).querySelectorAll('[data-station]').forEach(b=>b.onclick=()=>playStation(stations.find(s=>s.stationuuid===b.dataset.station)))}catch(e){$(target).innerHTML='<div class="empty">Radio directory is temporarily unavailable.</div>'}}
-function stationCard(s){let logo=s.favicon&&/^https?:/.test(s.favicon)?'<img loading="lazy" src="'+esc(s.favicon)+'" alt="">':'<span class="station-art">◉</span>';return '<button class="station" data-station="'+esc(s.stationuuid)+'">'+logo+'<span style="min-width:0"><strong>'+esc(s.name)+'</strong><small>'+esc([s.country,s.tags].filter(Boolean).join(' · '))+'</small></span><span class="playbtn">▶</span></button>'}
-function destroyYT(){}
-async function playStation(s){if(!s)return;destroyYT();current={id:'r:'+s.stationuuid,title:s.name,artist:[s.country,s.tags].filter(Boolean).join(' · '),image:s.favicon||'',url:s.url_resolved,source:'Live radio',duration:0,liked:false};queue=[];index=-1;audio.src=current.url;audio.play().catch(()=>toast('This station may block browser playback.'));syncPlayer();go('player');fetch('https://de1.api.radio-browser.info/json/url/'+s.stationuuid).catch(()=>{})}
-async function playTrack(id){let t=catalog.find(x=>x.id===id)||localTracks.find(x=>x.id===id);if(!t)return;queue=catalog.map(x=>x.id);if(!queue.includes(id))queue.unshift(id);index=queue.indexOf(id);current=t;destroyYT();syncPlayer();go('player');if(isYouTubeTrack(t)){try{await playYouTubeTrack(t)}catch(e){toast(e.message||'YouTube playback failed.')}return}try{const stream=t.streamResolver==='soundcloud'?await resolveSoundCloudStream(t):t.url;if(current?.id!==t.id)return;if(!stream)throw Error('No stream URL is available.');audio.src=stream;await audio.play();syncPlayer();if(t.source!=='Local'&&t.source!=='Live radio'&&String(t.format||'').toLowerCase()!=='flac')tryLosslessUpgrade(t)}catch(e){console.warn('Track playback failed:',e);toast(e.message||'Playback failed.');syncPlayer()}}
+async function loadFeatured(tag=''){try{let items=await apiSearch(tag?tag+' music official audio':'new music official audio');registerTracks(items);renderTiles(items.slice(0,10),'#featured');if(tag){$('#resultsTitle').textContent=tag+' discoveries';renderRows(items,'#trackResults')}}catch(e){$('#featured').innerHTML='<div class="empty">'+esc(e.message)+'. Check the Vercel YouTube API configuration and try again.</div>';$('#trackResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+async function playTrack(id){let t=catalog.find(x=>x.id===id)||localTracks.find(x=>x.id===id);if(!t)return;queue=catalog.map(x=>x.id);if(!queue.includes(id))queue.unshift(id);index=queue.indexOf(id);current=t;destroyYT();syncPlayer();go('player');if(isYouTubeTrack(t)){try{await playYouTubeTrack(t)}catch(e){toast(e.message||'YouTube playback failed.')}return}try{const stream=t.url;if(current?.id!==t.id)return;if(!stream)throw Error('No stream URL is available.');audio.src=stream;await audio.play();syncPlayer();}catch(e){console.warn('Track playback failed:',e);toast(e.message||'Playback failed.');syncPlayer()}}
 function syncPlayer(){let t=current;$('#miniTitle').textContent=t?.title||'Nothing playing';$('#miniArtist').textContent=t?.artist||'Start exploring';$('#bigTitle').textContent=t?.title||'Nothing playing';$('#bigArtist').textContent=t?.artist||'Choose a track or live station.';$('#playerSource').textContent=t?.source||'CHROMEDISK PLAYER';let cover=t?.image?'<img src="'+esc(t.image)+'" alt="">':'C.';$('#miniCover').innerHTML=cover;if(!isYouTubeTrack(t))$('#bigCover').innerHTML=cover;let playing=isYouTubeTrack(t)?!!ytPlayer&&ytPlayer.getPlayerState?.()===1:!audio.paused;$('#miniPlay').textContent=$('#bigPlay').textContent=playing?'Ⅱ':'▶';$('#likeCurrent').textContent=t?.liked?'♥ Liked':'♡ Like';$('#miniLike').textContent=t?.liked?'♥':'♡'}
 function next(){if(!queue.length)return;index=shuffle?Math.floor(Math.random()*queue.length):(index+1)%queue.length;let t=catalog.find(x=>x.id===queue[index])||localTracks.find(x=>x.id===queue[index]);if(t)playTrack(t.id)}
 function prev(){if(isYouTubeTrack(current)&&ytPlayer){if(ytPlayer.getCurrentTime()>4){ytPlayer.seekTo(0,true);return}}else if(audio.currentTime>4){audio.currentTime=0;return}if(queue.length){index=(index-1+queue.length)%queue.length;let t=catalog.find(x=>x.id===queue[index])||localTracks.find(x=>x.id===queue[index]);if(t)playTrack(t.id)}}
@@ -274,32 +182,13 @@ function openDb(){return new Promise((resolve,reject)=>{let r=indexedDB.open('ch
 async function importFiles(files){await openDb();for(const f of [...files].filter(x=>x.type.startsWith('audio/'))){let id='l:'+crypto.randomUUID(),url=URL.createObjectURL(f),probe=new Audio();probe.src=url;let t={id,title:f.name.replace(/\.[^.]+$/,''),artist:'Local file',album:'Imported audio',image:'',url,duration:0,source:'Local'};await new Promise(resolve=>{probe.onloadedmetadata=()=>{t.duration=probe.duration;resolve()};probe.onerror=resolve});let tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').put({id,title:t.title,artist:t.artist,album:t.album,duration:t.duration,blob:f});localTracks.push(t)}renderLocal();toast('Imported '+files.length+' file(s)')}
 $('#fileInput').onchange=e=>importFiles(e.target.files);$('#importTop').onclick=$('#importLibrary').onclick=()=>$('#fileInput').click();
 async function loadLocal(){try{await openDb();let r=db.transaction('tracks').objectStore('tracks').getAll();r.onsuccess=()=>{localTracks=r.result.map(x=>({...x,url:URL.createObjectURL(x.blob),image:''}));renderLocal()}}catch{}}
-$('#trackSearch').onclick=async()=>{let q=$('#trackQuery').value.trim();if(!q)return;$('#resultsTitle').textContent='Search results';$('#trackResults').innerHTML='<div class="loading">Searching connected providers…</div>';try{let items=await apiSearch(q);registerTracks(items);renderRows(items,'#trackResults')}catch(e){$('#trackResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
+$('#trackSearch').onclick=async()=>{let q=$('#trackQuery').value.trim();if(!q)return;$('#resultsTitle').textContent='Search results';$('#trackResults').innerHTML='<div class="loading">Searching YouTube…</div>';try{let items=await apiSearch(q);registerTracks(items);renderRows(items,'#trackResults')}catch(e){$('#trackResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}};
 $('#trackQuery').addEventListener('keydown',e=>{if(e.key==='Enter')$('#trackSearch').click()});
-$('#radioSearch').onclick=()=>{let name=$('#radioQuery').value.trim(),tag=$('#radioGenre').value;loadRadio({name,tag,limit:'40',order:'clickcount',reverse:'true'},'#radioResults')};
-$('#radioQuery').addEventListener('keydown',e=>{if(e.key==='Enter')$('#radioSearch').click()});
 $('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){go('search');$('#trackQuery').value=e.target.value;$('#trackSearch').click()}});
 $('#genres').querySelectorAll('[data-genre]').forEach(b=>b.onclick=()=>{$$('#genres .genre').forEach(x=>x.classList.toggle('selected',x===b));let tag=b.dataset.genre;loadFeatured(tag==='all'?'':tag);if(tag!=='all')go('search')});
 // Provider modules are configured locally by the listener.
 $('#volume').oninput=e=>{audio.volume=+e.target.value;if(ytPlayer)ytPlayer.setVolume(Math.round(audio.volume*100));};audio.volume=.85;$('#speed').onchange=e=>{audio.playbackRate=+e.target.value;if(ytPlayer)ytPlayer.setPlaybackRate(+e.target.value);};
 
-// Provider module protocol: manifest.json -> {name, searchEndpoint}; search endpoint ?q= -> {items:[{id,title,artist,album,artwork,duration,streamUrl,format,quality}]}
-
-function normalizeMatch(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
-async function tryLosslessUpgrade(track){const originalId=track.id;for(const mod of providerModules().filter(x=>x.enabled!==false)){try{const manifest=await fetchProviderManifest(mod.url);const path=manifest.losslessSearchEndpoint||manifest.qualitySearchEndpoint;if(!path)continue;const endpoint=new URL(path,mod.url);endpoint.searchParams.set('q',[track.title,track.artist].filter(Boolean).join(' '));const r=await fetch(endpoint,{headers:{Accept:'application/json'}});if(!r.ok)continue;const data=await r.json();const items=data.items||data.results||[];const targetTitle=normalizeMatch(track.title),targetArtist=normalizeMatch(track.artist);const match=items.find(x=>{const fmt=String(x.format||'').toLowerCase();const title=normalizeMatch(x.title),artist=normalizeMatch(x.artist||x.artists);return fmt==='flac'&&title===targetTitle&&(!targetArtist||!artist||artist===targetArtist)&&/^https:\/\//i.test(x.streamUrl||x.url||'')});if(!match||current?.id!==originalId)continue;const stream=match.streamUrl||match.url,position=audio.currentTime,wasPlaying=!audio.paused;current={...current,url:stream,format:'flac',quality:match.quality||'lossless',source:(manifest.name||mod.name)+' · FLAC'};audio.src=stream;audio.addEventListener('loadedmetadata',()=>{try{audio.currentTime=Math.min(position||0,Math.max(0,audio.duration||0))}catch{}if(wasPlaying)audio.play().catch(()=>{})},{once:true});syncPlayer();toast('Lossless stream found · switching to FLAC');return}catch(e){console.warn('Lossless provider check failed:',mod.name,e)}}}
-function providerModules(){try{return JSON.parse(localStorage.getItem('chromedisk-providers')||'[]')}catch{return[]}}
-function saveProviderModules(items){localStorage.setItem('chromedisk-providers',JSON.stringify(items));renderProviderModules()}
-async function fetchProviderManifest(url){const u=new URL(url);if(u.protocol!=='https:')throw Error('Provider URL must use HTTPS');const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw Error('Manifest request failed ('+r.status+')');const m=await r.json();if(!m.searchEndpoint)throw Error('Manifest is missing searchEndpoint');return m}
-function renderProviderModules(){const box=$('#providerList');if(!box)return;const items=providerModules();box.innerHTML=items.length?items.map(x=>'<div class="provider-item"><span class="provider-dot"></span><span class="provider-name"><strong>'+esc(x.name||'Music provider')+'</strong><small>'+esc(x.url)+'</small></span><button class="provider-test" data-test-provider="'+esc(x.id)+'">TEST</button><button class="provider-remove" data-remove-provider="'+esc(x.id)+'" aria-label="Remove provider">×</button></div>').join(''):'<div class="provider-empty">No provider modules connected.</div>';box.querySelectorAll('[data-remove-provider]').forEach(b=>b.onclick=()=>saveProviderModules(providerModules().filter(x=>x.id!==b.dataset.removeProvider)));box.querySelectorAll('[data-test-provider]').forEach(b=>b.onclick=async()=>{const p=providerModules().find(x=>x.id===b.dataset.testProvider);try{const m=await fetchProviderManifest(p.url);toast('Connected · '+(m.name||p.name))}catch(e){toast('Provider check failed: '+e.message)}})}
-$('#addProvider')?.addEventListener('click',async()=>{const input=$('#providerUrl'),url=input.value.trim();if(!url)return toast('Enter a provider manifest URL.');try{const m=await fetchProviderManifest(url);const items=providerModules();if(items.some(x=>x.url===url))return toast('This provider is already connected.');items.push({id:crypto.randomUUID(),name:m.name||new URL(url).hostname,url,enabled:true});saveProviderModules(items);input.value='';toast('Provider connected.')}catch(e){toast('Could not connect: '+e.message)}});
-renderProviderModules();
-const jamendoInput=$('#jamendoClientId'),soundcloudInput=$('#soundcloudToken');
-if(jamendoInput)jamendoInput.value=localStorage.getItem('chromedisk-jamendo-client-id')||'';
-if(soundcloudInput)soundcloudInput.value=soundCloudToken();
-const youtubeInput=$('#youtubeApiKey');if(youtubeInput)youtubeInput.value=youtubeApiKey();
-$('#saveYoutubeKey')?.addEventListener('click',()=>{const value=youtubeInput.value.trim();if(value)localStorage.setItem('chromedisk-youtube-api-key',value);else localStorage.removeItem('chromedisk-youtube-api-key');toast(value?'YouTube API key saved. Search now uses YouTube.':'YouTube API key cleared.');loadFeatured();});
-$('#saveJamendo')?.addEventListener('click',()=>{const value=jamendoInput.value.trim();if(value)localStorage.setItem('chromedisk-jamendo-client-id',value);else localStorage.removeItem('chromedisk-jamendo-client-id');toast(value?'Jamendo client ID saved in this browser.':'Jamendo client ID cleared.')});
-$('#saveSoundCloud')?.addEventListener('click',()=>{const value=soundcloudInput.value.trim();if(value)localStorage.setItem('chromedisk-soundcloud-token',value);else localStorage.removeItem('chromedisk-soundcloud-token');toast(value?'SoundCloud token saved in this browser.':'SoundCloud token cleared.')});
 function setupEQ(){try{const srcUrl=audio.currentSrc||audio.src;const local=String(current?.source||'')==='Local';const sameOrigin=srcUrl&&new URL(srcUrl,location.href).origin===location.origin;if(!local&&!sameOrigin){toast('Equalizer bypassed for this external stream to preserve playback.');return}eqContext=new(window.AudioContext||window.webkitAudioContext)();let src=eqContext.createMediaElementSource(audio),low=eqContext.createBiquadFilter(),mid=eqContext.createBiquadFilter(),high=eqContext.createBiquadFilter();low.type='lowshelf';low.frequency.value=120;mid.type='peaking';mid.frequency.value=1200;mid.Q.value=1;high.type='highshelf';high.frequency.value=7000;src.connect(low);low.connect(mid);mid.connect(high);high.connect(eqContext.destination);eqFilters=[low,mid,high]}catch(e){console.warn('Equalizer unavailable; native playback remains active.',e)}}
 audio.addEventListener('play',()=>{if(!eqContext)setupEQ();if(eqContext?.state==='suspended')eqContext.resume();syncPlayer()});audio.onpause=syncPlayer;audio.onended=()=>{if(repeat){audio.currentTime=0;audio.play()}else next()};
 function seek(v){if(isYouTubeTrack(current)&&ytPlayer){const d=ytPlayer.getDuration();if(d)ytPlayer.seekTo(d*(+v/1000),true);return}if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*(+v/1000)}
@@ -307,6 +196,7 @@ $('#seek').oninput=$('#miniSeek').oninput=e=>seek(e.target.value);
 function updateProgress(){let now=isYouTubeTrack(current)&&ytPlayer?ytPlayer.getCurrentTime():audio.currentTime;let dur=isYouTubeTrack(current)&&ytPlayer?ytPlayer.getDuration():audio.duration;let p=dur?now/dur*1000:0;$('#seek').value=$('#miniSeek').value=p;$('#currentTime').textContent=$('#miniCurrent').textContent=fmt(now);$('#duration').textContent=$('#miniDuration').textContent=fmt(dur)}audio.ontimeupdate=updateProgress;
 ['eqLow','eqMid','eqHigh'].forEach((id,i)=>$('#'+id).oninput=e=>{if(eqFilters[i])eqFilters[i].gain.value=+e.target.value});
 $('#showLyrics').onclick=async()=>{let t=current;if(!t)return;go('player');let box=$('#lyrics');box.classList.remove('hide');box.textContent='Searching lyrics…';try{let q=new URLSearchParams({track_name:t.title,artist_name:t.artist||''});let r=await fetch('https://lrclib.net/api/get?'+q);if(!r.ok)throw Error();let d=await r.json();box.textContent=d.syncedLyrics||d.plainLyrics||'No lyrics available.'}catch{box.textContent='No matching lyrics were found.'}};
-(async()=>{loadLocal();loadFeatured();loadRadio({tag:'music',limit:'8',order:'clicktrend',reverse:'true'});$('#trackResults').innerHTML='<div class="loading">Loading popular tracks…</div>';try{let items=await apiSearch('popular music official audio');registerTracks(items);renderRows(items,'#trackResults')}catch(e){$('#trackResults').innerHTML='<div class="empty">Connect a compatible provider module in Settings, or explore live radio.</div>'}})();
+(async()=>{['chromedisk-youtube-api-key','chromedisk-jamendo-client-id','chromedisk-soundcloud-token','chromedisk-providers'].forEach(key=>localStorage.removeItem(key));
+loadLocal();loadFeatured();$('#trackResults').innerHTML='<div class="loading">Loading popular YouTube results…</div>';try{let items=await apiSearch('popular music official audio');registerTracks(items);renderRows(items,'#trackResults')}catch(e){$('#trackResults').innerHTML='<div class="empty">Check the Vercel YouTube API configuration and try again.</div>'}})();
 </script>
 </body></html>
