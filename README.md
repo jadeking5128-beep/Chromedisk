@@ -1,32 +1,44 @@
 # Chromedisk
 
-Chromedisk is an independent, monochrome music player with a liquid-glass interface. It is browser-first and supports live radio, local audio libraries, lyrics lookup, and user-connected music provider modules.
+Chromedisk is a browser-first music player with a liquid-glass and polished-chrome interface. It combines independent music catalogs, live radio, a local audio library and optional user-connected provider modules.
 
-## Current capabilities
+## Built-in sources
 
-- Liquid-glass surfaces, translucent navigation and floating playback controls.
-- Live radio discovery and playback through Radio Browser.
-- Local audio imports stored in browser IndexedDB.
-- User-configured provider modules with connection checks.
+- **Audius** — independent music discovery and direct MP3 streaming through its public discovery infrastructure.
+- **Jamendo** — independent catalog search and MP3 VBR streams. Add your own Jamendo read-only `client_id` in Settings. Track license metadata is retained; usage must follow the artist's license and Jamendo's API terms.
+- **SoundCloud** — public, playable-track search and stream resolution. Requires a registered SoundCloud application and an OAuth access token entered in Settings. Restricted, blocked or non-progressive tracks may not play.
+- **Internet Archive** — audio search with license metadata checks. Only items with explicit Creative Commons or public-domain license metadata are considered; available formats vary by item.
+- **Radio Browser** — live internet radio discovery and playback. Radio availability and stream reliability are controlled by station operators.
+
+Jamendo and SoundCloud credentials are stored in the current browser's local storage. A SoundCloud access token is sensitive: do not share it or enter a client secret. Clear credentials from Settings or browser storage when no longer needed. Credentials are not synced across devices.
+
+## Player features
+
+- Liquid-glass panels, chrome styling, responsive desktop/mobile navigation.
+- Unified search across configured on-demand providers.
+- Artwork, artist, album, duration and provider metadata.
 - Queue navigation, shuffle, repeat, seeking, volume and playback speed.
-- Three-band browser equalizer where supported.
-- LRCLIB lyrics lookup.
+- Local audio imports stored in browser IndexedDB.
 - Liked tracks stored locally in the browser.
+- Three-band browser equalizer where supported. External streams may bypass Web Audio processing to avoid playback/CORS failures.
+- LRCLIB lyrics lookup.
+- Optional user-hosted provider modules, including background exact-match FLAC upgrades.
 
-## No paid API requirement
+## Catalog and quality limitations
 
-Chromedisk does not require a YouTube Data API key, paid subscription, or application-owned API credential. The app itself does not impose a search quota. Provider availability and any limits imposed by an external provider remain outside Chromedisk's control.
+Chromedisk does not provide an unlimited commercial music catalog. Provider catalogs, stream permissions, regional availability, rate limits and playback formats are controlled by each service. Audius and Jamendo streams are not guaranteed to be lossless. SoundCloud may return playable, preview-only or blocked tracks. FLAC playback depends on the actual source file and browser codec support.
 
-Live radio is freely discoverable, but it is not equivalent to an unlimited on-demand commercial music catalogue. Chromedisk does not claim that every commercial track is available for free. Local playback works with audio files the listener supplies.
+The app does not bypass DRM, paywalls, private-track restrictions, regional restrictions or provider authentication. Only use streams you are authorized to access.
 
 ## Provider module protocol
 
-Provider modules are configured in Settings and are fetched directly by the browser. A provider must:
+Provider modules are configured in Settings and fetched directly by the browser. A provider must:
+
 - Be served over HTTPS.
 - Allow cross-origin browser requests (CORS) from the Chromedisk origin.
 - Expose a JSON manifest at the URL entered by the user.
-- Expose a search endpoint that accepts a `q` query parameter. Optionally expose `losslessSearchEndpoint` in the manifest for background FLAC matching.
-- Return playable HTTPS stream URLs for audio the provider is authorized to distribute.
+- Expose a search endpoint that accepts a `q` query parameter.
+- Return direct, browser-playable HTTPS audio URLs for content it is authorized to distribute.
 
 Example manifest:
 
@@ -34,7 +46,8 @@ Example manifest:
 {
   "name": "Example Music Provider",
   "version": "1.0.0",
-  "searchEndpoint": "https://provider.example/api/search",\n  "losslessSearchEndpoint": "https://provider.example/api/lossless"
+  "searchEndpoint": "https://provider.example/api/search",
+  "losslessSearchEndpoint": "https://provider.example/api/lossless"
 }
 ```
 
@@ -58,21 +71,19 @@ Example search response:
 }
 ```
 
-The `streamUrl` must be a direct, browser-playable audio resource. Browser codec support varies. The optional lossless endpoint accepts the same `q` parameter and returns exact title/artist matches with `format: "flac"` and a direct HTTPS `streamUrl`. Chromedisk starts the initial stream first, then checks configured lossless endpoints in the background; if an exact FLAC match is found, it switches streams while preserving the playback position. The manifest and search response are data contracts, not a resolver for protected third-party services. Do not use modules to bypass paywalls, DRM, authentication, or access controls. Only connect providers you trust.
-
-Provider configuration is stored in local browser storage. It is not synced between devices. A module may be removed at any time from Settings.
+The optional lossless endpoint accepts the same `q` parameter and returns exact title/artist matches with `format: "flac"` and a direct HTTPS `streamUrl`. Chromedisk starts the initial stream first, then checks configured lossless endpoints in the background. It switches only when an exact match is found and preserves the playback position. The manifest is a data contract, not a resolver for protected third-party services. Only connect providers you trust.
 
 ## Browser limitations
 
-A web browser cannot guarantee bit-perfect output, exclusive USB DAC access, or hardware clock switching. FLAC playback depends on browser codec support and on the provider actually supplying a lossless source. A browser app also cannot guarantee uninterrupted playback when the provider changes or expires stream URLs.
+A browser cannot guarantee bit-perfect output, exclusive USB DAC access or hardware clock switching. Codec support varies by browser and device. External stream URLs may expire, require provider headers or be unavailable in some regions. A provider may also change its API or rate limits without notice.
 
 ## Run and deploy
 
-This is a static browser application with no mandatory server-side API key. Deploy the repository to Vercel as a static site. For local development, serve the project root with any static HTTP server.
+Chromedisk is a static browser application. Serve the repository root with any static HTTP server for local development, or deploy the repository to Vercel. Some providers require user-supplied credentials; there is no single credential that unlocks every catalog.
 
 ## Privacy
 
-Local imports and liked-track IDs remain in the browser. Connected provider URLs are stored locally. Audio streams and metadata are requested directly from the selected provider. Radio Browser and LRCLIB are third-party services.
+Local imports, liked-track IDs and provider credentials remain in the browser's local storage or IndexedDB. Audio streams and metadata are requested from the selected third-party provider. Review each provider's privacy policy and terms before connecting it.
 
 ## License
 
