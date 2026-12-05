@@ -25,7 +25,7 @@ Provider modules are configured in Settings and are fetched directly by the brow
 - Be served over HTTPS.
 - Allow cross-origin browser requests (CORS) from the Chromedisk origin.
 - Expose a JSON manifest at the URL entered by the user.
-- Expose a search endpoint that accepts a `q` query parameter.
+- Expose a search endpoint that accepts a `q` query parameter. Optionally expose `losslessSearchEndpoint` in the manifest for background FLAC matching.
 - Return playable HTTPS stream URLs for audio the provider is authorized to distribute.
 
 Example manifest:
@@ -34,7 +34,7 @@ Example manifest:
 {
   "name": "Example Music Provider",
   "version": "1.0.0",
-  "searchEndpoint": "https://provider.example/api/search"
+  "searchEndpoint": "https://provider.example/api/search",\n  "losslessSearchEndpoint": "https://provider.example/api/lossless"
 }
 ```
 
@@ -58,7 +58,7 @@ Example search response:
 }
 ```
 
-The `streamUrl` must be a direct, browser-playable audio resource. Browser codec support varies. The manifest and search response are data contracts, not a resolver for protected third-party services. Do not use modules to bypass paywalls, DRM, authentication, or access controls. Only connect providers you trust.
+The `streamUrl` must be a direct, browser-playable audio resource. Browser codec support varies. The optional lossless endpoint accepts the same `q` parameter and returns exact title/artist matches with `format: "flac"` and a direct HTTPS `streamUrl`. Chromedisk starts the initial stream first, then checks configured lossless endpoints in the background; if an exact FLAC match is found, it switches streams while preserving the playback position. The manifest and search response are data contracts, not a resolver for protected third-party services. Do not use modules to bypass paywalls, DRM, authentication, or access controls. Only connect providers you trust.
 
 Provider configuration is stored in local browser storage. It is not synced between devices. A module may be removed at any time from Settings.
 
