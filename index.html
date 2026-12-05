@@ -118,16 +118,16 @@ const fmt=n=>{if(!Number.isFinite(n))return'0:00';return Math.floor(n/60)+':'+St
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){let t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2400)}
 function go(page){
- const target=$('#page-'+page);
+ const target=document.getElementById('page-'+page);
  if(!target){console.warn('Chromedisk: unknown page',page);return}
- $('.page').forEach(section=>section.classList.toggle('active',section===target));
- $('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
+ document.querySelectorAll('.page').forEach(section=>section.classList.toggle('active',section===target));
+ document.querySelectorAll('[data-page]').forEach(button=>button.classList.toggle('active',button.dataset.page===page));
  window.scrollTo({top:0,behavior:'smooth'});
  if(page==='library')renderLocal();
  if(page==='liked')renderLiked();
  if(page==='player'&&current)syncPlayer();
 }
-$('[data-page]').forEach(button=>button.addEventListener('click',event=>{
+document.querySelectorAll('[data-page]').forEach(button=>button.addEventListener('click',event=>{
  event.preventDefault();
  go(button.dataset.page);
 }));
