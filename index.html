@@ -128,12 +128,17 @@ async function searchInternetArchive(q){
    if(!r.ok)return null;
    const meta=await r.json(),m=meta.metadata||{},license=String(m.licenseurl||m.licenseUrl||m.license||'');
    if(!/creativecommons\.org|publicdomain/i.test(license))return null;
-   const files=(meta.files||[]).filter(file=>/\.mp3$/i.test(file.name||'')&&!/thumb|sample|preview|torrent/i.test(file.name||'')&&file.source!=='metadata');
-   if(!files.length)return null;
-   files.sort((a,b)=>Number(b.size||0)-Number(a.size||0));
-   const file=files[0],path=String(file.name).split('/').map(encodeURIComponent).join('/');
+   const audioFiles=(meta.files||[]).filter(file=>/\.(flac|wav|aiff|alac|ogg|opus|mp3)$/i.test(file.name||'')&&!/thumb|sample|preview|torrent/i.test(file.name||'')&&file.source!=='metadata');
+   if(!audioFiles.length)return null;
+   const rank=name=>/\.flac$/i.test(name)?0:/\.(wav|aiff|alac)$/i.test(name)?1:/\.(ogg|opus)$/i.test(name)?2:/\.mp3$/i.test(name)?3:4;
+   audioFiles.sort((a,b)=>rank(a.name)-rank(b.name)||Number(b.size||0)-Number(a.size||0));
+   const file=audioFiles[0],path=String(file.name).split('/').map(encodeURIComponent).join('/');
    const creator=Array.isArray(m.creator)?m.creator.join(', '):(m.creator||'Internet Archive contributor');
-   return{id:'ia:'+doc.identifier+':'+file.name,title:m.title||doc.title||'Untitled recording',artist:creator,album:'Internet Archive',image:'https://archive.org/services/img/'+encodeURIComponent(doc.identifier),duration:Number(m.runtime)||0,source:'Internet Archive · '+(license.toLowerCase().includes('publicdomain')?'Public Domain':'Creative Commons'),url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+path,format:'mp3',quality:'Archive MP3',license,liked:false};
+   const format=(String(file.name).split('.').pop()||'audio').toLowerCase();
+   const lossless=['flac','wav','aiff','alac'].includes(format);
+   const torrentFile=(meta.files||[]).find(x=>/_archive\.torrent$/i.test(x.name||''));
+   const torrentUrl=torrentFile?'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+String(torrentFile.name).split('/').map(encodeURIComponent).join('/'):null;
+   return{id:'ia:'+doc.identifier+':'+file.name,title:m.title||doc.title||'Untitled recording',artist:creator,album:'Internet Archive',image:'https://archive.org/services/img/'+encodeURIComponent(doc.identifier),duration:Number(m.runtime)||0,source:'Internet Archive · '+(license.toLowerCase().includes('publicdomain')?'Public Domain':'Creative Commons'),url:'https://archive.org/download/'+encodeURIComponent(doc.identifier)+'/'+path,format,quality:lossless?format.toUpperCase()+' · Lossless':format.toUpperCase(),torrentUrl,license,liked:false};
   }catch(e){console.warn('Archive item skipped:',doc.identifier,e);return null}
  }));
  return records.filter(Boolean);
@@ -149,7 +154,7 @@ async function apiSearch(q){
 function art(url,cls='art'){return '<div class="'+cls+'">'+(url?'<img loading="lazy" src="'+esc(url)+'" alt="">':'<span class="placeholder">C.</span>')+'</div>'}
 function tile(t){return '<button class="tile" data-track="'+esc(t.id)+'">'+art(t.image)+'<strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></button>'}
 function renderTiles(items,target){$(target).innerHTML=items.length?items.map(tile).join(''):'<div class="empty">No tracks found.</div>';$(target).querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playTrack(b.dataset.track))}
-function row(t,i){return '<div class="row"><span class="row-num">'+String(i+1).padStart(2,'0')+'</span><div class="row-main"><div class="row-art">'+(t.image?'<img src="'+esc(t.image)+'" alt="">':'C.')+'</div><div style="min-width:0"><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+' · '+esc(t.album||t.source||'')+'</small></div></div><span class="row-meta">'+esc(t.source||'Jamendo')+'</span><span class="row-meta duration">'+fmt(t.duration)+'</span><button class="playbtn" data-track="'+esc(t.id)+'" title="Play">▶</button></div>'}
+function row(t,i){return '<div class="row"><span class="row-num">'+String(i+1).padStart(2,'0')+'</span><div class="row-main"><div class="row-art">'+(t.image?'<img src="'+esc(t.image)+'" alt="">':'C.')+'</div><div style="min-width:0"><strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+' · '+esc(t.album||t.source||'')+' · '+esc(String(t.quality||t.format||'').toUpperCase())+'</small></div></div><span class="row-meta">'+esc(t.source||'Jamendo')+'</span><span class="row-meta duration">'+fmt(t.duration)+'</span><button class="playbtn" data-track="'+esc(t.id)+'" title="Play">▶</button>'+(t.torrentUrl?'<a class="provider-test" href="'+esc(t.torrentUrl)+'" target="_blank" rel="noopener noreferrer" title="Download the archive torrent">TORRENT</a>':'')+'</div>'}
 function renderRows(items,target){$(target).innerHTML=items.length?items.map(row).join(''):'<div class="empty">Nothing here yet.</div>';$(target).querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playTrack(b.dataset.track))}
 function registerTracks(items){items.forEach(t=>{if(!catalog.some(x=>x.id===t.id))catalog.push(t)})}
 async function loadFeatured(tag=''){try{let items=await apiSearch(tag?tag+' music official audio':'new music official audio');registerTracks(items);renderTiles(items.slice(0,10),'#featured');if(tag){$('#resultsTitle').textContent=tag+' discoveries';renderRows(items,'#trackResults')}}catch(e){$('#featured').innerHTML='<div class="empty">'+esc(e.message)+'. Connect a compatible provider module in Settings.</div>';$('#trackResults').innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
