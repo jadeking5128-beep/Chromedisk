@@ -149,17 +149,6 @@ async function playYouTubeTrack(track){
   onError:event=>toast('YouTube cannot play this video here (error '+event.data+'). Try another result.')
  }});
 }
-async function apiSearch(q){
- if(youtubeApiKey())return await searchYouTube(q);
- const out=[];
- const builtIns=await Promise.allSettled([searchAudius(q),searchJamendo(q),searchSoundCloud(q),searchInternetArchive(q)]);
- for(let i=0;i<builtIns.length;i++){const result=builtIns[i];if(result.status==='fulfilled')out.push(...result.value);else console.warn('Built-in provider failed:',i,result.reason)}
- const mods=providerModules().filter(x=>x.enabled!==false);
- for(const mod of mods){try{const manifest=await fetchProviderManifest(mod.url);const endpoint=new URL(manifest.searchEndpoint,mod.url);endpoint.searchParams.set('q',q);const response=await fetch(endpoint,{headers:{Accept:'application/json'}});if(!response.ok)continue;const payload=await response.json();for(const item of (payload.items||payload.results||[])){const stream=item.streamUrl||item.url;if(!stream||!/^https:\/\//i.test(stream))continue;out.push({id:'p:'+mod.id+':'+String(item.id||out.length),title:item.title||'Untitled',artist:item.artist||item.artists||manifest.name||mod.name,album:item.album||'',image:item.artwork||item.thumbnail||'',duration:Number(item.duration)||0,source:manifest.name||mod.name,url:stream,format:item.format||'stream',quality:item.quality||'',liked:false})}}catch(e){console.warn('Provider unavailable:',mod.name,e)}}
- const unique=[...new Map(out.map(t=>[t.id,t])).values()];
- if(!unique.length)throw Error('No tracks found. Add a Jamendo client ID or SoundCloud token in Settings, or try another search.');
- return unique;
-}
 function art(url,cls='art'){return '<div class="'+cls+'">'+(url?'<img loading="lazy" src="'+esc(url)+'" alt="">':'<span class="placeholder">C.</span>')+'</div>'}
 function tile(t){return '<button class="tile" data-track="'+esc(t.id)+'">'+art(t.image)+'<strong>'+esc(t.title)+'</strong><small>'+esc(t.artist)+'</small></button>'}
 function renderTiles(items,target){$(target).innerHTML=items.length?items.map(tile).join(''):'<div class="empty">No tracks found.</div>';$(target).querySelectorAll('[data-track]').forEach(b=>b.onclick=()=>playTrack(b.dataset.track))}
