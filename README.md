@@ -1,29 +1,29 @@
-# LastWave Web
+# Chromedisk
 
-A browser-based listening interface inspired by the feature set and visual direction of LastWave Native. This is an independent web implementation, not an official product or an endorsed project of Clash Projects.
+Chromedisk is a monochrome, browser-first listening environment for independent music discovery, live internet radio, and a personal audio library.
 
-## Current web build
+## Features
+- Search and stream independent music from the Jamendo catalog.
+- Discover live stations through the Radio Browser directory.
+- Persistent liked tracks and imported local audio.
+- Queue-based playback, shuffle, repeat, seeking, volume and playback speed.
+- Three-band browser equalizer and LRCLIB lyric lookup.
+- Responsive desktop and mobile layouts.
 
-- Responsive desktop and mobile player UI
-- Import local audio files into browser storage (IndexedDB)
-- Local library, search, liked tracks and recently played
-- Playback queue, shuffle, repeat, seek, volume and playback speed
-- Browser Web Audio equalizer (low / presence / high)
-- Lyrics lookup through LRCLIB, including synced-line highlighting when timestamps are available
-- Playlist creation stored in browser local storage
+## Run
+This is a static web app. Open `index.html` locally or deploy the repository to Vercel.
 
-## Run locally
+## Music sources and setup
+Chromedisk uses the Jamendo v3 read API for music discovery and audio stream URLs. The interface includes a public testing client ID for evaluation only. Register an application at [Jamendo Developer](https://developer.jamendo.com/) and replace the client ID in Settings for continued use.
 
-Open `index.html` in a modern browser, or serve the folder with any static web server.
+Live radio discovery uses the community-maintained [Radio Browser API](https://docs.radio-browser.info/). Radio streams are hosted by their respective broadcasters; station availability, geographic restrictions, and playback compatibility vary.
 
-## Deploy to Vercel
+Lyrics are requested from [LRCLIB](https://lrclib.net/). Imported audio and liked-track IDs are stored in the browser; they are not uploaded by this static app.
 
-Import this repository into Vercel. It is a static site; no build command is required and the output directory is the repository root.
+## Browser limitations
+A browser cannot reproduce Android-only services such as exclusive USB DAC output, native background playback, Android Auto, platform downloads, or native notification controls. Stream availability depends on source CORS, codecs, network access, and the browser.
 
-## Scope and limitations
+## Open-source notices
+This web adaptation includes modified portions of [LastWave-Native](https://github.com/Clash-Projects/LastWave-Native), Copyright © the original contributors, licensed under GNU GPL version 3.0. Modifications for Chromedisk are dated 2026-12-05. This combined derivative is distributed under GPL-3.0; see [LICENSE](./LICENSE). Original source and notices remain available in the upstream repository.
 
-This web version does not reproduce Android-only functionality such as USB DAC exclusive mode, Android Auto, native background playback, Android widgets, or native audio pipeline processing. Streaming catalog integrations and account sync are not included in this first browser build. Imported audio remains in the current browser profile and is not uploaded to a server.
-
-## Credits and trademarks
-
-LastWave is an independent project by Clash Projects. This repository is a third-party web implementation and is not affiliated with, sponsored by, or endorsed by Clash Projects, Google, YouTube, Spotify, Apple, or Last.fm. Product names and trademarks belong to their respective owners.
+Chromedisk is an independent project and is not affiliated with, endorsed by, or sponsored by the upstream project, Jamendo, Radio Browser, LRCLIB, Google, YouTube, Spotify, or other music services.
