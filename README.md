@@ -1,39 +1,79 @@
 # Chromedisk
 
-Chromedisk is a monochrome, browser-first music discovery and listening interface.
+Chromedisk is an independent, monochrome music player with a liquid-glass interface. It is browser-first and supports live radio, local audio libraries, lyrics lookup, and user-connected music provider modules.
 
-## Playback architecture
+## Current capabilities
 
-- Music discovery through the official YouTube Data API v3.
-- Playback through the official YouTube IFrame Player API. The YouTube player remains visible in the Now Playing view.
-- Search results are filtered for embeddable videos where the API exposes that status.
-- Live radio through the community-maintained Radio Browser directory.
-- Lyrics lookup through LRCLIB.
-- Local audio imports and liked-track IDs stored in the browser.
-- Responsive desktop/mobile interface with queue navigation, shuffle, repeat, seeking, volume and playback speed.
+- Liquid-glass surfaces, translucent navigation and floating playback controls.
+- Live radio discovery and playback through Radio Browser.
+- Local audio imports stored in browser IndexedDB.
+- User-configured provider modules with connection checks.
+- Queue navigation, shuffle, repeat, seeking, volume and playback speed.
+- Three-band browser equalizer where supported.
+- LRCLIB lyrics lookup.
+- Liked tracks stored locally in the browser.
 
-## Configure YouTube discovery on Vercel
+## No paid API requirement
 
-1. In Google Cloud Console, create a project and enable **YouTube Data API v3**.
-2. Create an API key and restrict it to YouTube Data API v3.
-3. In Vercel, open the Chromedisk project → Settings → Environment Variables.
-4. Add `YOUTUBE_API_KEY` with the key value for Production and Preview as needed.
-5. Redeploy the project.
+Chromedisk does not require a YouTube Data API key, paid subscription, or application-owned API credential. The app itself does not impose a search quota. Provider availability and any limits imposed by an external provider remain outside Chromedisk's control.
 
-The key is read only by the serverless endpoint at `/api/search`; it is not embedded in the browser bundle or committed to GitHub. Search requests consume YouTube Data API quota. Monitor quota in Google Cloud Console.
+Live radio is freely discoverable, but it is not equivalent to an unlimited on-demand commercial music catalogue. Chromedisk does not claim that every commercial track is available for free. Local playback works with audio files the listener supplies.
 
-## Browser playback limitations
+## Provider module protocol
 
-Chromedisk is a web application, not a port of LastWave's native Android/desktop audio engine. It does not resolve or proxy private YouTube Music audio stream URLs. Search results are YouTube video results and play through YouTube's official embedded player. Some videos may be unavailable, region-restricted, age-restricted, or disallow embedding. Chromedisk does not bypass those restrictions.
+Provider modules are configured in Settings and are fetched directly by the browser. A provider must:
+- Be served over HTTPS.
+- Allow cross-origin browser requests (CORS) from the Chromedisk origin.
+- Expose a JSON manifest at the URL entered by the user.
+- Expose a search endpoint that accepts a `q` query parameter.
+- Return playable HTTPS stream URLs for audio the provider is authorized to distribute.
 
-The YouTube Data API does not expose the full YouTube Music catalog or provide direct audio stream URLs. As a result, Chromedisk cannot guarantee a one-to-one copy of LastWave's native track catalog or native playback behavior.
+Example manifest:
 
-Radio streams are hosted by their respective broadcasters; availability and browser compatibility vary. Imported local audio is stored in browser IndexedDB and is not uploaded.
+```json
+{
+  "name": "Example Music Provider",
+  "version": "1.0.0",
+  "searchEndpoint": "https://provider.example/api/search"
+}
+```
 
-## Run locally
+Example search response:
 
-Configure `YOUTUBE_API_KEY` in a local `.env.local` file and run the Vercel development server. Do not commit environment files or API keys.
+```json
+{
+  "items": [
+    {
+      "id": "track-001",
+      "title": "Example Track",
+      "artist": "Example Artist",
+      "album": "Example Release",
+      "artwork": "https://provider.example/art/track-001.jpg",
+      "duration": 214,
+      "streamUrl": "https://cdn.provider.example/audio/track-001.flac",
+      "format": "flac",
+      "quality": "lossless"
+    }
+  ]
+}
+```
 
-## Attribution and licensing
+The `streamUrl` must be a direct, browser-playable audio resource. Browser codec support varies. The manifest and search response are data contracts, not a resolver for protected third-party services. Do not use modules to bypass paywalls, DRM, authentication, or access controls. Only connect providers you trust.
 
-Chromedisk is an independent project. The repository's GPL-3.0 license applies to the project as distributed. Third-party services and trademarks remain the property of their respective owners. Chromedisk is not affiliated with or endorsed by YouTube, Google, LastWave, or Radio Browser.
+Provider configuration is stored in local browser storage. It is not synced between devices. A module may be removed at any time from Settings.
+
+## Browser limitations
+
+A web browser cannot guarantee bit-perfect output, exclusive USB DAC access, or hardware clock switching. FLAC playback depends on browser codec support and on the provider actually supplying a lossless source. A browser app also cannot guarantee uninterrupted playback when the provider changes or expires stream URLs.
+
+## Run and deploy
+
+This is a static browser application with no mandatory server-side API key. Deploy the repository to Vercel as a static site. For local development, serve the project root with any static HTTP server.
+
+## Privacy
+
+Local imports and liked-track IDs remain in the browser. Connected provider URLs are stored locally. Audio streams and metadata are requested directly from the selected provider. Radio Browser and LRCLIB are third-party services.
+
+## License
+
+See [LICENSE](./LICENSE) for the repository's license. Third-party services and trademarks remain the property of their respective owners.
