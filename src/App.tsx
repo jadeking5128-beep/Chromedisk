@@ -22,7 +22,7 @@ export default function App(){
   try{
    const secure=secureRef.current!,bundle:PublicPreKeyBundle=await secure.initialize(satelliteId)
    const peer=new PeerClient({
-    onState:s=>{setNetworkState(s);if(s==='PEER DISCONNECTED'||s==='DISCONNECTED')setSecureReady(false)},
+    onState:s=>{setNetworkState(s);if(s==='PEER DISCONNECTED'||s==='DISCONNECTED')setSecureReady(false);if(s==='SIGNALING DISCONNECTED'){setOnline(false);setSecureReady(false);secure.close();secureRef.current=new SecureSession();setNotice({kind:'error',text:'Signaling connection closed. Reactivate your temporary address to reconnect.'})}},
     onData:p=>{try{const text=secure.decrypt(p);setMessages(prev=>[...prev,{id:Date.now()+Math.random(),mine:false,text,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}])}catch{setNotice({kind:'error',text:'Incoming packet could not be decrypted and was discarded.'})}},
     onEvent:m=>{
      if(m.type==='key-bundle'&&m.from&&m.bundle){try{secure.establish(m.from,m.bundle);setRemoteId(m.from);setSecureReady(true)}catch(e){setNotice({kind:'error',text:e instanceof Error?e.message:'Signal session setup failed.'})}}
@@ -32,7 +32,7 @@ export default function App(){
    })
    peerRef.current=peer;await peer.start(SIGNALING_URL,satelliteId,bundle);setOnline(true);setNetworkState('WAITING FOR PEER')
    setNotice({kind:'ok',text:'Temporary address is online. Keep this tab open to receive a connection.'})
-  }catch(e){secureRef.current?.close();setNotice({kind:'error',text:e instanceof Error?e.message:'Could not activate temporary address.'});setNetworkState('OFFLINE')}
+  }catch(e){peerRef.current?.close();peerRef.current=null;secureRef.current?.close();secureRef.current=new SecureSession();setNotice({kind:'error',text:e instanceof Error?e.message:'Could not activate temporary address.'});setNetworkState('OFFLINE');setOnline(false)}
   finally{setBusy(false)}
  }
  function requestPeer(){
