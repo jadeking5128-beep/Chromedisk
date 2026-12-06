@@ -24,9 +24,11 @@ jobs:
         run: |
           node --check script.js
           node --check phase2.js
+          node --check phase3.js
       - name: Validate API and shared modules
         run: |
           node --check lib/market-data.js
+          node --check lib/global-markets.js
           for file in api/market/*.js; do
             node --check "$file"
           done
