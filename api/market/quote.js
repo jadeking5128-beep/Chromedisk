@@ -10,7 +10,9 @@ module.exports = async function handler(req, res) {
   }
   try {
     const symbol = validateSymbol(req.query.symbol);
-    const payload = await request("/quote", { symbol, interval: "1day", timezone: "UTC" }, 10);
+    const exchange = req.query.exchange ? String(req.query.exchange).trim().toUpperCase() : "";
+    if (exchange && !/^[A-Z0-9 ._-]{2,24}$/.test(exchange)) return res.status(400).json({ error: { code: "INVALID_EXCHANGE", message: "Enter a valid exchange name." } });
+    const payload = await request("/quote", { symbol, exchange: exchange || undefined, interval: "1day", timezone: "UTC" }, 10);
     const number = value => value === undefined || value === null || value === "" ? null : Number(value);
     return res.status(200).json({
       provider: "Twelve Data",
