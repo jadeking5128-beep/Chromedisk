@@ -172,12 +172,15 @@
       searchTimer = setTimeout(() => search(input.value.trim(), formId + "Results", structure), 380);
     });
     $("#cdRefreshAll", root).addEventListener("click", () => refreshAll(true));
-    root.addEventListener("click", onWorkspaceClick);
-    root.addEventListener("change", onWorkspaceChange);
-    root.addEventListener("pointermove", onChartPointer);
-    root.addEventListener("pointerdown", onChartPointerDown);
-    root.addEventListener("wheel", onChartWheel, { passive: false });
-    root.addEventListener("pointerleave", onChartLeave, true);
+    if (root.dataset.cdChartHandlers !== "ready") {
+      root.addEventListener("click", onWorkspaceClick);
+      root.addEventListener("change", onWorkspaceChange);
+      root.addEventListener("pointermove", onChartPointer);
+      root.addEventListener("pointerdown", onChartPointerDown);
+      root.addEventListener("wheel", onChartWheel, { passive: false });
+      root.addEventListener("pointerleave", onChartLeave, true);
+      root.dataset.cdChartHandlers = "ready";
+    }
     verifyStatus().then(status => {
       const state = $("#cdFeedState", root);
       if (state) {
