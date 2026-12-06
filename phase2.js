@@ -298,6 +298,7 @@
       const liveLabel = $(".cd-live-state", card);
       if (liveLabel) liveLabel.textContent = frame.dataset.cardFrame === "1min" ? "1M · LIVE POLL" : frame.dataset.cardFrame.toUpperCase() + " · AUTO";
       loadCard(key, false);
+      startAutoRefresh();
     }
   }
   function onWorkspaceChange(event) {
@@ -433,8 +434,13 @@
       chart.timeScale().fitContent();
     }
     const candles = rows.map(x => ({ time: Math.floor(Number(x.timestamp)), open: x.open, high: x.high, low: x.low, close: x.close }));
+    const timeScale = view.chart.timeScale();
+    const visibleBefore = timeScale.getVisibleLogicalRange?.();
+    const wasFollowingLive = !visibleBefore || visibleBefore.to >= rows.length - 2;
     view.candle.setData(candles);
     view.volume.setData(rows.map(x => ({ time: Math.floor(Number(x.timestamp)), value: Number(x.volume) || 0, color: x.close >= x.open ? "rgba(235,235,235,.28)" : "rgba(110,110,110,.35)" })));
+    // Follow the newest provider candle only when the user was already at the right edge.
+    if (wasFollowingLive) timeScale.scrollToRealTime();
     const show20 = $('[data-sma="20"]', state.node)?.checked;
     const show50 = $('[data-sma="50"]', state.node)?.checked;
     const lineData = period => rows.map((x,i) => ({ time: Math.floor(Number(x.timestamp)), value: i >= period - 1 ? rows.slice(i-period+1,i+1).reduce((sum,row)=>sum+row.close,0)/period : null })).filter(x => x.value !== null);
