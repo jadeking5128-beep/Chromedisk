@@ -18,7 +18,10 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 const onlinePeers = new Map()
 const groupRooms = new Map() // room code -> Set of live Satellite IDs; memory only
 const MAX_GROUP_MEMBERS = 8
+const MAX_PUBLIC_ROOM_MEMBERS = 2000
+const GLOBAL_ROOM_ID = '22222222' // Reserved public room; address never expires.
 const GROUP_CODE_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
+groupRooms.set(GLOBAL_ROOM_ID, new Set())
 
 const httpServer = createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', 'http://localhost').pathname
@@ -111,7 +114,7 @@ function detach(socket) {
   for (const [roomId, members] of groupRooms) {
     if (members.delete(satelliteId)) {
       for (const memberId of members) send(onlinePeers.get(memberId), { type: 'group-member-left', roomId, satelliteId })
-      if (members.size === 0) groupRooms.delete(roomId)
+      if (members.size === 0 && roomId !== GLOBAL_ROOM_ID) groupRooms.delete(roomId)
     }
   }
   if (onlinePeers.get(satelliteId) === socket) {
@@ -201,14 +204,15 @@ wss.on('connection', (socket) => {
       if (message.type === 'group-create') {
         if (groupRooms.has(roomId)) { reject(socket, 'group_exists', 'That temporary group code is already in use.'); return }
         groupRooms.set(roomId, new Set([socket.satelliteId]))
-        send(socket, { type: 'group-created', roomId, members: [socket.satelliteId], maxMembers: MAX_GROUP_MEMBERS })
+        send(socket, { type: 'group-created', roomId, members: [socket.satelliteId], maxMembers: roomLimit })
         return
       }
       const members = groupRooms.get(roomId)
       if (message.type === 'group-join') {
         if (!members) { reject(socket, 'group_not_found', 'That temporary group is not active.'); return }
         if (members.has(socket.satelliteId)) { send(socket, { type: 'group-joined', roomId, members: [...members] }); return }
-        if (members.size >= MAX_GROUP_MEMBERS) { reject(socket, 'group_full', 'Temporary groups are limited to eight online members.'); return }
+        const roomLimit = roomId === GLOBAL_ROOM_ID ? MAX_PUBLIC_ROOM_MEMBERS : MAX_GROUP_MEMBERS
+        if (members.size >= roomLimit) { reject(socket, 'group_full', roomId === GLOBAL_ROOM_ID ? 'The public room is at capacity.' : 'Temporary groups are limited to eight online members.'); return }
         const existing = [...members]
         members.add(socket.satelliteId)
         send(socket, { type: 'group-joined', roomId, members: [...members], maxMembers: MAX_GROUP_MEMBERS })
