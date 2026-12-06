@@ -16,6 +16,7 @@
   let markets = readMarkets();
   let searchTimer = null;
   let quoteTimer = null;
+  const searchRequests = new Map();
   let observer = null;
   let activeStructure = { symbol: "AAPL", exchange: "NASDAQ", name: "Apple Inc." };
 
@@ -48,9 +49,9 @@
     return body;
   }
   function message(error) {
-    if (error.code === "PROVIDER_NOT_CONFIGURED") return "The server function cannot see TWELVE_DATA_API_KEY in this deployment environment.";
-    if (error.code === "PROVIDER_RATE_LIMIT") return "Twelve Data rate limit reached. Wait before refreshing.";
-    if (error.code === "PROVIDER_REQUEST_FAILED") return error.message + " Check this instrument's exchange entitlement.";
+    if (error.code === "PROVIDER_RATE_LIMIT") return "The public data source is rate-limiting requests. Wait before refreshing.";
+    if (error.code === "NO_MARKET_DATA") return "No historical data is currently available for this instrument.";
+    if (error.code === "UPSTREAM_UNAVAILABLE") return "The public data source is temporarily unavailable.";
     return error.message || "Market data is temporarily unavailable.";
   }
   function number(value, digits = 2) {
@@ -73,13 +74,13 @@
     if (dot) dot.classList.toggle("cd-connected", !!connected);
     const title = $("b", box);
     const sub = $("small", box);
-    if (title) title.textContent = connected ? "TWELVE DATA CONNECTED" : "MARKET DATA STATUS";
-    if (sub) sub.textContent = text || (connected ? "Server key detected" : "Checking provider");
+    if (title) title.textContent = connected ? "PUBLIC DATA CONNECTED" : "MARKET DATA STATUS";
+    if (sub) sub.textContent = text || (connected ? "Public provider responding" : "Checking provider");
   }
   async function verifyStatus() {
     try {
       const status = await api("/api/market/status");
-      statusSidebar(status.configured, status.configured ? "Server credentials detected" : "Server key not detected");
+      statusSidebar(status.configured, status.configured ? "Public provider responding" : "Public provider unavailable");
       return status;
     } catch (error) {
       statusSidebar(false, "Status check unavailable");
@@ -116,9 +117,9 @@
       '<div class="cd-chart-controls"><div class="cd-frames">' + frames.map(([value, label]) =>
         '<button data-card-frame="' + value + '" class="' + (timeframe === value ? "selected" : "") + '">' + label + '</button>'
       ).join("") + '</div><div class="cd-indicators"><label><input type="checkbox" data-sma="20" checked> SMA 20</label><label><input type="checkbox" data-sma="50"> SMA 50</label></div></div>' +
-      '<div class="cd-chart-wrap"><canvas class="cd-chart" aria-label="' + esc(item.symbol) + ' real provider candlestick chart"></canvas><div class="cd-chart-tooltip" hidden></div></div>' +
+      '<div class="cd-chart-wrap"><canvas class="cd-chart" aria-label="' + esc(item.symbol) + ' provider candlestick chart"></canvas><div class="cd-chart-loading" aria-hidden="true"><span>UPDATING MARKET DATA</span></div><div class="cd-chart-tooltip" hidden></div></div>' +
       '<div class="cd-chart-legend"><span><i class="cd-up"></i> UP CLOSE</span><span><i class="cd-down"></i> DOWN CLOSE</span><span>VOLUME / SMA OVERLAYS</span></div>' +
-      '<div class="cd-chart-foot"><span data-chart-info>LOADING HISTORICAL OHLCV…</span><span data-source>TWELVE DATA</span></div>' +
+      '<div class="cd-chart-foot"><span data-chart-info>LOADING HISTORICAL OHLCV…</span><span data-source>PUBLIC FEED</span></div>' +
       '<div class="cd-card-error" data-error hidden></div></article>';
   }
   function renderWorkspace(root, structure) {
@@ -128,7 +129,7 @@
       (structure ? searchMarkup("cdStructureSearch") : searchMarkup("cdMarketSearch")) +
       '<div class="cd-market-grid ' + (structure ? "single" : "") + '" id="cdMarketGrid">' +
       selected.map((item, index) => cardMarkup(item, index, structure)).join("") + '</div>' +
-      '<div class="cd-workspace-foot"><span>DATA SOURCE: TWELVE DATA · SERVER-SIDE API</span><span>NO GENERATED PRICES · ENTITLEMENTS VARY BY EXCHANGE</span></div>';
+      '<div class="cd-workspace-foot"><span>DATA SOURCE: PUBLIC PROVIDERS · SERVER-SIDE API</span><span>NO GENERATED PRICES · COVERAGE VARIES BY INSTRUMENT</span></div>';
     selected.forEach((item, index) => {
       const key = keyOf(item);
       const encodedKey = encodeURIComponent(key);
@@ -139,6 +140,8 @@
         ? { ...cached, item, node, hover: null, request: 0 }
         : { item, node, candles: [], quote: null, interval: item.interval || "1day", hover: null, request: 0 };
       cards.set(key, state);
+      node.classList.add("cd-card-entering");
+      requestAnimationFrame(() => { if (node.isConnected) node.classList.remove("cd-card-entering"); });
       if (state.quote && state.candles.length && state.interval === (item.interval || "1day")) {
         renderQuote(state);
         const info = $("[data-chart-info]", node);
@@ -172,7 +175,7 @@
       const state = $("#cdFeedState", root);
       if (state) {
         state.classList.toggle("connected", !!status?.configured);
-        state.innerHTML = '<i></i> ' + (status?.configured ? "PROVIDER KEY DETECTED" : "PROVIDER KEY NOT DETECTED");
+        state.innerHTML = '<i></i> ' + (status?.configured ? "PUBLIC FEED AVAILABLE" : "PUBLIC FEED UNAVAILABLE");
       }
     });
     if (!structure) startAutoRefresh();
@@ -180,10 +183,14 @@
   async function search(query, targetId, structure) {
     const target = $("#" + targetId);
     if (!target) return;
-    target.innerHTML = '<div class="cd-search-message">SEARCHING TWELVE DATA INSTRUMENT CATALOGUE…</div>';
+    const requestId = (searchRequests.get(targetId) || 0) + 1;
+    searchRequests.set(targetId, requestId);
+    target.classList.add("is-loading");
+    target.setAttribute("aria-busy", "true");
+    if (!target.children.length) target.innerHTML = '<div class="cd-search-message">SEARCHING PUBLIC INSTRUMENT CATALOGUE…</div>';
     try {
       const data = await api("/api/market/search?q=" + encodeURIComponent(query));
-      if (!$("#" + targetId)) return;
+      if (searchRequests.get(targetId) !== requestId || !$("#" + targetId)) return;
       target.innerHTML = data.results.length ? data.results.map((item, i) =>
         '<button class="cd-search-result" data-add-result="' + i + '" data-target="' + (structure ? "structure" : "grid") + '">' +
         '<span><b>' + esc(item.symbol) + '</b><small>' + esc(item.name) + '</small></span><em>' +
@@ -191,8 +198,15 @@
         '</em></button>'
       ).join("") : '<div class="cd-search-message">NO MATCHES FOUND IN PROVIDER CATALOGUE.</div>';
       target._results = data.results;
+      target.classList.remove("is-loading");
+      target.removeAttribute("aria-busy");
+      target.classList.add("is-updated");
+      requestAnimationFrame(() => target.classList.remove("is-updated"));
     } catch (error) {
+      if (searchRequests.get(targetId) !== requestId) return;
       target.innerHTML = '<div class="cd-search-message error">' + esc(message(error)) + '</div>';
+      target.classList.remove("is-loading");
+      target.removeAttribute("aria-busy");
     }
   }
   function onWorkspaceClick(event) {
@@ -246,8 +260,9 @@
       const key = decodeURIComponent(card.dataset.card);
       const state = cards.get(key);
       if (!state) return;
+      if (state.item.interval === frame.dataset.cardFrame) return;
       state.item.interval = frame.dataset.cardFrame;
-      $$("[data-card-frame]", card).forEach(button => button.classList.toggle("selected", button === frame));
+      $("[data-card-frame]", card).forEach(button => button.classList.toggle("selected", button === frame));
       loadCard(key, false);
     }
   }
@@ -264,6 +279,12 @@
     const requestId = ++state.request;
     const errorNode = $("[data-error]", state.node);
     if (errorNode) errorNode.hidden = true;
+    state.node.classList.add("is-loading");
+    state.node.setAttribute("aria-busy", "true");
+    const loadingLabel = $(".cd-chart-loading", state.node);
+    if (loadingLabel) loadingLabel.classList.add("is-visible");
+    const infoBefore = $("[data-chart-info]", state.node);
+    if (infoBefore && !state.candles.length) infoBefore.textContent = "FETCHING PROVIDER OHLCV…";
     try {
       const jobs = [api(requestUrl("/api/market/candles", state.item, state.item.interval || "1day"))];
       if (includeQuote || !state.quote) jobs.push(api(requestUrl("/api/market/quote", state.item)));
@@ -275,12 +296,12 @@
       if (includeQuote || !state.quote) state.quote = values[1];
       renderQuote(state);
       const info = $("[data-chart-info]", state.node);
-      if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · UTC · CACHE " + (candleData.cache || "—");
+      if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · UTC · " + (candleData.provider || "PUBLIC FEED");
       const source = $("[data-source]", state.node);
       if (source) source.textContent = candleData.provider || "PROVIDER";
       drawChart(state);
       dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
-      statusSidebar(true, "Live provider response received");
+      statusSidebar(true, "Public provider response received");
     } catch (error) {
       if (requestId !== state.request || !state.node.isConnected) return;
       if (errorNode) {
@@ -288,26 +309,39 @@
         errorNode.textContent = message(error);
       }
       const info = $("[data-chart-info]", state.node);
-      if (info) info.textContent = "NO VERIFIED CANDLE DATA";
-      if (!state.quote) statusSidebar(error.code !== "PROVIDER_NOT_CONFIGURED", error.code === "PROVIDER_NOT_CONFIGURED" ? "Server key not detected" : "Provider response needs review");
+      if (info) info.textContent = state.candles.length ? "SHOWING LAST SUCCESSFUL DATA · REFRESH FAILED" : "NO VERIFIED CANDLE DATA";
+      if (!state.quote) statusSidebar(false, "Provider response needs review");
+    } finally {
+      if (requestId === state.request && state.node.isConnected) {
+        state.node.classList.remove("is-loading");
+        state.node.removeAttribute("aria-busy");
+        if (loadingLabel) loadingLabel.classList.remove("is-visible");
+      }
     }
+  }
+  function transitionValue(node, value) {
+    const next = String(value);
+    if (node.textContent === next) return;
+    node.classList.add("cd-value-changing");
+    node.textContent = next;
+    requestAnimationFrame(() => node.classList.remove("cd-value-changing"));
   }
   function renderQuote(state) {
     const q = state.quote;
     if (!q) return;
     const price = $("[data-price]", state.node);
     const change = $("[data-change]", state.node);
-    if (price) price.textContent = number(q.price, 6);
+    if (price) transitionValue(price, number(q.price, 6));
     if (change) {
-      change.textContent = pct(q.percentChange);
+      transitionValue(change, pct(q.percentChange));
       change.className = "cd-change " + (Number(q.percentChange) > 0 ? "positive" : Number(q.percentChange) < 0 ? "negative" : "");
     }
     const asof = $("[data-asof]", state.node);
-    if (asof) asof.textContent = q.datetime || q.fetchedAt || "—";
+    if (asof) transitionValue(asof, q.datetime || q.fetchedAt || "—");
     const market = $("[data-market-state]", state.node);
-    if (market) market.textContent = String(q.marketState || "NOT REPORTED").toUpperCase();
+    if (market) transitionValue(market, String(q.marketState || "NOT REPORTED").toUpperCase());
     const volume = $("[data-volume]", state.node);
-    if (volume) volume.textContent = number(q.volume, 0);
+    if (volume) transitionValue(volume, number(q.volume, 0));
   }
   function sma(values, period) {
     const out = new Array(values.length).fill(null);
@@ -417,7 +451,7 @@
   }
   function onChartLeave(event) {
     const card = event.target.closest?.(".cd-market-card");
-    if (!card) return;
+    if (!card || (event.relatedTarget && card.contains(event.relatedTarget))) return;
     const state = cards.get(decodeURIComponent(card.dataset.card));
     if (state) { state.hover = null; drawChart(state); }
   }
@@ -438,7 +472,7 @@
           state.quote = q;
           dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
           renderQuote(state);
-          statusSidebar(true, "Provider responses received");
+          statusSidebar(true, "Public provider responses received");
         }).catch(error => {
           const err = $("[data-error]", state.node);
           if (err) { err.hidden = false; err.textContent = message(error); }
