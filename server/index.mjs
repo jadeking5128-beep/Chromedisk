@@ -16,6 +16,9 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 
 // This map contains live socket references only. It is never serialized or persisted.
 const onlinePeers = new Map()
+const groupRooms = new Map() // room code -> Set of live Satellite IDs; memory only
+const MAX_GROUP_MEMBERS = 8
+const GROUP_CODE_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
 
 const httpServer = createServer(async (request, response) => {
   const pathname = new URL(request.url || '/', 'http://localhost').pathname
@@ -105,6 +108,12 @@ function send(socket, payload) {
 function detach(socket) {
   const satelliteId = socket.satelliteId
   if (!satelliteId) return
+  for (const [roomId, members] of groupRooms) {
+    if (members.delete(satelliteId)) {
+      for (const memberId of members) send(onlinePeers.get(memberId), { type: 'group-member-left', roomId, satelliteId })
+      if (members.size === 0) groupRooms.delete(roomId)
+    }
+  }
   if (onlinePeers.get(satelliteId) === socket) {
     onlinePeers.delete(satelliteId)
   }
@@ -184,6 +193,45 @@ wss.on('connection', (socket) => {
     if (!socket.satelliteId) {
       reject(socket, 'not_joined', 'Join with a Satellite ID before signaling.')
       return
+    }
+
+    if (['group-create', 'group-join', 'group-leave', 'group-packet'].includes(message.type)) {
+      const roomId = typeof message.roomId === 'string' ? message.roomId.toUpperCase() : ''
+      if (!GROUP_CODE_PATTERN.test(roomId)) { reject(socket, 'invalid_group', 'Invalid temporary group code.'); return }
+      if (message.type === 'group-create') {
+        if (groupRooms.has(roomId)) { reject(socket, 'group_exists', 'That temporary group code is already in use.'); return }
+        groupRooms.set(roomId, new Set([socket.satelliteId]))
+        send(socket, { type: 'group-created', roomId, members: [socket.satelliteId], maxMembers: MAX_GROUP_MEMBERS })
+        return
+      }
+      const members = groupRooms.get(roomId)
+      if (message.type === 'group-join') {
+        if (!members) { reject(socket, 'group_not_found', 'That temporary group is not active.'); return }
+        if (members.has(socket.satelliteId)) { send(socket, { type: 'group-joined', roomId, members: [...members] }); return }
+        if (members.size >= MAX_GROUP_MEMBERS) { reject(socket, 'group_full', 'Temporary groups are limited to eight online members.'); return }
+        const existing = [...members]
+        members.add(socket.satelliteId)
+        send(socket, { type: 'group-joined', roomId, members: [...members], maxMembers: MAX_GROUP_MEMBERS })
+        for (const memberId of existing) send(onlinePeers.get(memberId), { type: 'group-member-joined', roomId, satelliteId: socket.satelliteId })
+        return
+      }
+      if (!members || !members.has(socket.satelliteId)) { reject(socket, 'not_group_member', 'You are not a member of that temporary group.'); return }
+      if (message.type === 'group-leave') {
+        members.delete(socket.satelliteId)
+        for (const memberId of members) send(onlinePeers.get(memberId), { type: 'group-member-left', roomId, satelliteId: socket.satelliteId })
+        if (members.size === 0) groupRooms.delete(roomId)
+        send(socket, { type: 'group-left', roomId })
+        return
+      }
+      if (message.type === 'group-packet') {
+        const targetId = typeof message.targetId === 'string' ? message.targetId.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''
+        if (!members.has(targetId) || targetId === socket.satelliteId) { reject(socket, 'invalid_group_target', 'Target is not another member of this group.'); return }
+        const packet = message.packet
+        if (!packet || !Number.isInteger(packet.type) || typeof packet.data !== 'string' || packet.data.length > 12_000) { reject(socket, 'invalid_packet', 'Invalid encrypted group packet.'); return }
+        send(onlinePeers.get(targetId), { type: 'group-packet', roomId, from: socket.satelliteId, packet })
+        send(socket, { type: 'relayed', targetId, signalType: 'group-packet' })
+        return
+      }
     }
 
     if (!['connect', 'key-bundle', 'offer', 'answer', 'ice-candidate', 'encrypted-packet', 'reject', 'leave'].includes(message.type)) {
