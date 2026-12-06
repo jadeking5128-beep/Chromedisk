@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, ArrowDownLeft, ArrowUpRight, Check, ChevronRight, Copy, LockKeyhole, Radio, RefreshCw, Shield, Signal, X } from 'lucide-react'
 import { createSatelliteId, isValidSatelliteId } from './lib/satellite-id'
+import { SecureSession } from './lib/secure-session'
 
 type Notice = { kind: 'ok' | 'error'; text: string } | null
 
@@ -10,8 +11,34 @@ export default function App() {
   const [notice, setNotice] = useState<Notice>(null)
   const [activePanel, setActivePanel] = useState<'identity' | 'connect'>('identity')
   const [copied, setCopied] = useState(false)
+  const [signalStatus, setSignalStatus] = useState<'not-built' | 'initializing' | 'ready'>('not-built')
+  const [fingerprint, setFingerprint] = useState<string | null>(null)
+  const [secureSession] = useState(() => new SecureSession())
 
   const normalizedPeer = useMemo(() => peerId.toUpperCase().trim(), [peerId])
+
+  useEffect(() => {
+    const dispose = () => secureSession.close()
+    window.addEventListener('pagehide', dispose)
+    return () => {
+      window.removeEventListener('pagehide', dispose)
+      dispose()
+    }
+  }, [secureSession])
+
+  async function initializeSignal() {
+    setSignalStatus('initializing')
+    try {
+      const result = await secureSession.initialize()
+      setFingerprint(result.publicKeyFingerprint)
+      setSignalStatus('ready')
+      setNotice({ kind: 'ok', text: 'Local libsignal identity initialized in memory.' })
+    } catch (error) {
+      setSignalStatus('not-built')
+      const message = error instanceof Error ? error.message : 'Signal runtime initialization failed.'
+      setNotice({ kind: 'error', text: message })
+    }
+  }
 
   async function copyId() {
     try {
@@ -74,6 +101,10 @@ export default function App() {
             </div>
             <div className="action-row"><button className="primary-button" onClick={() => setActivePanel('connect')}>CONNECT TO A PEER <ChevronRight size={16} /></button><button className="secondary-button" onClick={rotateId}><RefreshCw size={14} /> ROTATE ID</button></div>
             <p className="micro-note"><LockKeyhole size={13} /> This address is not an encryption key. Cryptographic identity is established separately.</p>
+            <div className="signal-runtime">
+              <div className="signal-runtime-copy"><span className="section-index">LOCAL CRYPTOGRAPHIC IDENTITY</span><strong>{signalStatus === 'ready' ? 'LIBSIGNAL INITIALIZED' : signalStatus === 'initializing' ? 'INITIALIZING WEBASSEMBLY' : 'RUNTIME NOT INITIALIZED'}</strong><small>{fingerprint ? `PUBLIC KEY · ${fingerprint.slice(0, 24)}…` : 'Private identity material stays in memory and is cleared on page exit.'}</small></div>
+              <button className="secondary-button" onClick={initializeSignal} disabled={signalStatus === 'initializing' || signalStatus === 'ready'}>{signalStatus === 'initializing' ? 'LOADING…' : signalStatus === 'ready' ? 'INITIALIZED' : 'INITIALIZE SIGNAL'}</button>
+            </div>
           </section>
         ) : (
           <section className="connect-panel">
@@ -90,7 +121,7 @@ export default function App() {
         <div className="architecture-title"><span className="section-index">SYSTEM STATUS</span><span className="muted">PHASE 01 FOUNDATION</span></div>
         <div className="status-grid">
           <div className="status-item"><span className="status-icon"><Activity size={15} /></span><div><strong>IDENTITY GENERATION</strong><small>LOCAL · ACTIVE</small></div><span className="state-mark good">READY</span></div>
-          <div className="status-item"><span className="status-icon"><LockKeyhole size={15} /></span><div><strong>SIGNAL PROTOCOL</strong><small>LIBSIGNAL · PENDING INTEGRATION</small></div><span className="state-mark pending">PENDING</span></div>
+          <div className="status-item"><span className="status-icon"><LockKeyhole size={15} /></span><div><strong>SIGNAL PROTOCOL</strong><small>LIBSIGNAL WASM · EXPERIMENTAL ADAPTER</small></div><span className={signalStatus === 'ready' ? 'state-mark good' : 'state-mark pending'}>{signalStatus === 'ready' ? 'LOADED' : 'NOT LOADED'}</span></div>
           <div className="status-item"><span className="status-icon"><Radio size={15} /></span><div><strong>PEER TRANSPORT</strong><small>EPHEMERAL SIGNALING · PHASE 02</small></div><span className="state-mark pending">OFFLINE</span></div>
         </div>
       </section>

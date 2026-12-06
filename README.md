@@ -2,45 +2,68 @@
 
 Chromedisk is an experimental, ephemeral peer-communication project with a monochrome interface and Satellite ID addressing.
 
-> **Security status:** this repository is currently a Phase 1 interface and identity-addressing foundation. It is not yet a working messenger. Peer discovery, transport, and Signal Protocol encryption are not active. Do not use it to send private or sensitive information.
+> **Security status:** this repository is not yet a working messenger. The Signal WASM adapter is an experimental third-party wrapper around Signal's Rust `libsignal` source. Local identity initialization is being integrated; peer session establishment, message encryption/decryption, peer discovery, and transport are not active. Do not use it to send private or sensitive information.
 
-## Phase 1 — foundation
+## Phase 1 — browser Signal runtime
 
 - React + TypeScript + Vite application shell.
 - Satellite IDs are generated locally using the browser cryptographic random-number generator.
-- IDs are held in application memory only; there is no account system, database, or message archive.
-- The UI clearly distinguishes a Satellite ID (an address) from cryptographic identity and session keys.
-- The secure-session boundary fails closed. It does not silently substitute a homemade cipher or transmit plaintext.
+- `vendor/libsignal-wasm` pins the browser adapter source as a Git submodule.
+- The adapter compiles Signal's Rust `libsignal` crates to WebAssembly; it does not implement a substitute cipher in JavaScript.
+- Local identity initialization keeps the private identity object in runtime memory only.
+- No identity/session snapshot, private key, or message is written to localStorage, IndexedDB, cookies, or a database.
+- The secure-session boundary fails closed when the WASM bundle is absent or initialization fails.
 
-## Phase 2 — secure transport
+### Build the Signal WASM bundle
 
-The next phase must implement and test:
+Requirements: Git with submodule support, Node.js/npm, Rust, the `wasm32-unknown-unknown` target, `wasm-pack`, and Protocol Buffers compiler (`protoc`).
 
-1. A browser-capable integration of the actual Signal Protocol implementation from [signalapp/libsignal](https://github.com/signalapp/libsignal), including identity keys, pre-key material, session setup, and Double Ratchet message encryption.
-2. A short-lived signaling and relay service, following relevant design patterns from [signalapp/Signal-Server](https://github.com/signalapp/Signal-Server), but without adopting persistent message queues or conversation storage.
-3. Encrypted packet forwarding only. The relay must not receive plaintext, private identity keys, or session secrets.
-4. In-memory-only message and session handling, with explicit cleanup on disconnect, expiry, and page teardown.
-5. Tests for two-party session establishment, encryption/decryption, replay handling, key changes, disconnect cleanup, and absence of persistent message storage.
-
-### Important libsignal integration constraint
-
-Signal publishes a TypeScript/Node package, but its own README says the library is intended for Signal's clients and server and that use outside Signal is unsupported. Its NPM package uses native platform bindings; it must not be assumed to run inside a browser bundle. Phase 2 must resolve this properly—such as by building and auditing an appropriate browser-compatible binding—rather than moving users' private keys to a server or substituting WebCrypto and calling it Signal Protocol.
-
-Review the upstream API, version, build constraints, and AGPL-3.0-only license before integration. Any distribution must comply with the applicable license.
-
-## Run locally
+Clone the repository including submodules:
 
 ```sh
+git clone --recurse-submodules https://github.com/jadeking5128-beep/Chromedisk.git
+cd Chromedisk
 npm install
+npm run build:signal
+```
+
+If the repository is already cloned:
+
+```sh
+git submodule update --init --recursive
+npm run build:signal
+```
+
+The script builds the adapter and copies its generated browser module and WASM binary into `public/signal/`. Then run the app:
+
+```sh
 npm run dev
 ```
 
-Type-check and build:
+The normal `npm run build` does not automatically compile Rust/WASM, so existing Vercel frontend builds are not forced to install a Rust toolchain. The Signal runtime will remain unavailable in the deployed frontend until a deployment pipeline builds and includes the WASM assets.
 
-```sh
-npm run typecheck
-npm run build
-```
+### Adapter provenance and limitations
+
+- Adapter: [theju/libsignal-wasm](https://github.com/theju/libsignal-wasm), pinned at commit `0dca004f340b5aea3fc5eedab3703e75ec95fd28`.
+- Its README identifies the adapter as AI-generated and experimental.
+- Its vendored upstream libsignal baseline is v0.102.3, not necessarily the current upstream release.
+- Signal states that libsignal use outside Signal is unsupported and APIs may change.
+- The adapter's license is AGPL-3.0-only. Review licensing obligations before distribution.
+- This is an integration candidate, not an endorsement or security audit.
+
+## Phase 1 remaining work
+
+1. Build the pinned adapter in a reproducible CI environment.
+2. Add browser tests for WASM initialization, identity generation, invalid input handling, and memory-only lifecycle.
+3. Review and minimize the adapter's exported API and vendored dependencies.
+4. Confirm that no secret material reaches browser storage, logs, analytics, or network requests.
+
+## Phase 2 — secure transport
+
+1. Establish actual Signal Protocol sessions using pre-key bundles and the Double Ratchet.
+2. Add short-lived signaling and relay transport without persistent message queues or conversation storage.
+3. Forward encrypted packets only; the relay must not receive plaintext, private identity keys, or session secrets.
+4. Add two-device encryption/decryption, replay, disconnect, expiry, and cleanup tests.
 
 ## Privacy design requirements
 

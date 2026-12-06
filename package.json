@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "build:signal": "node scripts/build-signal.mjs",
+    "check:signal": "npm --prefix vendor/libsignal-wasm run check:wasm"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

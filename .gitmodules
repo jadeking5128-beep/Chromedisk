@@ -1,0 +1,3 @@
+[submodule "vendor/libsignal-wasm"]
+	path = vendor/libsignal-wasm
+	url = https://github.com/theju/libsignal-wasm.git
