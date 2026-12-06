@@ -211,3 +211,66 @@ button:focus-visible,input:focus-visible{outline:1px solid #f5f5f5;outline-offse
 .image-pick input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .image-pick:has(input:disabled){opacity:.35;cursor:not-allowed}
 @media(max-width:650px){.message-image{max-width:100%;max-height:280px}.image-pick{min-width:70px;padding:0 7px;font-size:8px}}
+
+
+/* Compact app viewport: keep the page fixed and remove secondary copy */
+html,body,#root{height:100%;min-height:0;overflow:hidden}
+.shell{height:100svh;min-height:0;overflow:hidden;grid-template-rows:72px minmax(0,1fr) auto;align-content:stretch}
+.hero{grid-row:2/3;padding-top:clamp(30px,6vh,76px);padding-bottom:28px}
+.hero-copy,.micro-note,.architecture,.footer{display:none!important}
+.workspace{grid-row:2;min-height:0;align-self:center;padding-top:22px;padding-bottom:22px;border-bottom:0}
+.chat-panel{grid-row:3;min-height:0;max-height:38svh;margin:0 0 12px;display:flex;flex-direction:column}
+.chat-messages{height:auto;min-height:72px;max-height:24svh;flex:1 1 auto}
+.session-guide{overflow:auto;overscroll-behavior:contain}
+@media(max-width:900px){
+ .shell{grid-template-rows:62px minmax(0,1fr) auto}
+ .hero{padding-top:22px;padding-bottom:18px}
+ .workspace{padding-top:14px;padding-bottom:14px}
+}
+@media(max-width:650px){
+ .shell{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column;padding:0 18px;gap:0}
+ .topbar{height:54px;min-height:54px;flex:0 0 54px}
+ .hero{flex:0 0 auto;padding:15px 0 12px;min-height:0;border-bottom:1px solid var(--line)}
+ .hero:after{width:150px;height:150px;right:-70px;bottom:-60px}
+ .hero h1{font-size:clamp(34px,9vw,48px);line-height:.92;margin:10px 0 0}
+ .hero-status{margin-top:12px;padding:0;font-size:7px;gap:6px}
+ .status-ring{width:22px;height:22px}
+ .workspace{flex:0 0 auto;min-height:0;padding:12px 0 14px}
+ .panel-tabs{margin-bottom:13px}
+ .tab{padding:9px 6px}
+ .panel-heading{margin-bottom:12px}
+ .panel-heading h2{font-size:20px}
+ .id-card{padding:12px}
+ .satellite-id{font-size:clamp(20px,6vw,27px);padding:18px 0 15px}
+ .id-card-bottom{padding-top:9px;flex-direction:row;align-items:center}
+ .action-row{flex-direction:row;gap:8px;margin-top:10px}
+ .action-row button{width:auto;min-height:40px;padding:10px 9px;font-size:8px}
+ .signal-runtime{margin-top:10px;padding:9px 11px;flex-direction:row;align-items:center}
+ .signal-runtime-copy{gap:4px}
+ .signal-runtime-copy strong{font-size:9px}
+ .signal-runtime-copy small{font-size:7px}
+ .chat-panel{flex:1 1 auto;min-height:0;max-height:none;margin:0 0 8px}
+ .chat-head{padding:10px 12px}
+ .verify-peer{padding:8px 11px}
+ .chat-messages{flex:1 1 auto;height:auto;min-height:0;max-height:none;padding:10px}
+ .chat-compose{flex:0 0 auto;padding:8px}
+ .chat-compose input{padding:10px}
+ .session-guide-backdrop{padding:10px}
+ .session-guide{max-height:calc(100dvh - 20px);padding:18px 16px}
+ .session-guide-symbol{margin:15px 0 12px}
+ .session-guide-copy{margin:10px 0 15px}
+ .session-guide-steps li{padding:10px 0}
+ .session-guide-warning{margin:12px 0;padding:10px}
+ .session-guide-foot{display:none}
+}
+@media(max-height:700px) and (max-width:650px){
+ .hero{padding-top:9px;padding-bottom:8px}
+ .hero h1{font-size:34px;margin-top:7px}
+ .hero-status{margin-top:7px}
+ .workspace{padding-top:8px;padding-bottom:8px}
+ .panel-tabs{margin-bottom:8px}
+ .id-card{padding:9px}
+ .satellite-id{padding:12px 0;font-size:21px}
+ .signal-runtime{margin-top:7px}
+ .action-row{margin-top:7px}
+}
