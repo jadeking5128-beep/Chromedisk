@@ -125,3 +125,27 @@
 .cd-workspace-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #222;margin-top:15px;padding-top:12px;color:#555;font:6px var(--mono);letter-spacing:.07em}
 @media(max-width:1100px){.cd-market-grid{grid-template-columns:1fr}.cd-market-card{max-width:none}}
 @media(max-width:650px){.cd-workspace-head{align-items:flex-start;flex-direction:column}.cd-workspace-actions{justify-content:flex-start}.cd-search-results{grid-template-columns:1fr}.cd-market-card{padding:12px}.cd-frames button{padding:7px 8px}.cd-chart{height:250px}.cd-quote-meta{gap:7px 10px}.cd-price{font-size:23px}.cd-indicators{gap:7px}}
+
+/* Interaction transitions: state changes only, no decorative motion. */
+.cd-market-card{animation:none;transition:opacity .24s ease,transform .24s ease,border-color .24s ease,background-color .24s ease}
+.cd-market-card.cd-card-entering{opacity:0;transform:translateY(7px)}
+.cd-market-card.cd-card-removing{opacity:0;transform:translateY(-5px);pointer-events:none}
+.cd-market-card.is-loading{border-color:#666}
+.cd-chart-wrap{overflow:hidden}
+.cd-chart{opacity:1;filter:blur(0);transition:opacity .28s ease,filter .28s ease}
+.cd-market-card.is-loading .cd-chart{opacity:.38;filter:blur(.65px)}
+.cd-chart-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s ease;background:rgba(0,0,0,.16)}
+.cd-chart-loading span{padding:8px 11px;border:1px solid #555;background:#050505;color:#ddd;font:7px var(--mono);letter-spacing:.13em;transform:translateY(4px);transition:transform .22s ease}
+.cd-chart-loading.is-visible{opacity:1}
+.cd-chart-loading.is-visible span{transform:translateY(0)}
+.cd-price,.cd-change,[data-asof],[data-market-state],[data-volume]{transition:opacity .2s ease,color .2s ease,transform .2s ease}
+.cd-value-changing{opacity:.45;transform:translateY(2px)}
+.cd-frames button,.cd-card-actions button,.cd-search-form input,.cd-search-form button,.cd-search-result{transition:background-color .2s ease,color .2s ease,border-color .2s ease,opacity .2s ease,transform .2s ease}
+.cd-search-results{transition:opacity .22s ease}
+.cd-search-results.is-loading{opacity:.48}
+.cd-search-results.is-updated .cd-search-result{opacity:.82}
+.cd-search-message{transition:opacity .2s ease}
+.cd-market-card[aria-busy="true"] .cd-chart-foot{color:#aaa}
+@media(prefers-reduced-motion:reduce){
+  .cd-market-card,.cd-chart,.cd-chart-loading,.cd-chart-loading span,.cd-price,.cd-change,[data-asof],[data-market-state],[data-volume],.cd-frames button,.cd-card-actions button,.cd-search-form input,.cd-search-form button,.cd-search-result,.cd-search-results,.cd-search-message{transition:none!important}
+}
