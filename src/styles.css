@@ -137,3 +137,64 @@ button:focus-visible,input:focus-visible{outline:1px solid #f5f5f5;outline-offse
 @keyframes guideRise{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:500px){.session-guide-backdrop{padding:12px}.session-guide{padding:21px 18px;max-height:94vh}.session-guide-symbol{margin:22px 0 15px}.session-guide h2{font-size:29px}.session-guide-copy{font-size:11px}.session-guide-warning{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.session-guide-backdrop,.session-guide{animation:none}}
+
+
+/* Cinematic interface pass: deliberate, drawn-on entrance and restrained motion */
+.shell{isolation:isolate}
+.shell:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,transparent 0 49.94%,#ffffff08 50%,transparent 50.06%),linear-gradient(180deg,transparent 0 79.94%,#ffffff06 80%,transparent 80.06%);mask-image:linear-gradient(to bottom,#000,transparent 78%);opacity:.45}
+.topbar{animation:cinemaBar .8s cubic-bezier(.2,.7,.2,1) both}
+.brand-mark{animation:markDraw 1.1s cubic-bezier(.16,1,.3,1) both}
+.hero{animation:cinemaFade .9s .12s cubic-bezier(.2,.7,.2,1) both}
+.hero .eyebrow{animation:lineIn .7s .28s both}
+.hero h1{animation:titleDraw 1.05s .34s cubic-bezier(.16,1,.3,1) both;transform-origin:left center}
+.hero-copy{animation:cinemaFade .8s .62s both}
+.hero-status{animation:cinemaFade .8s .82s both}
+.hero:after{animation:orbitDraw 1.8s .35s cubic-bezier(.16,1,.3,1) both;transform-origin:center}
+.workspace{animation:workspaceRise .9s .25s cubic-bezier(.16,1,.3,1) both}
+.panel-tabs{animation:cinemaFade .7s .45s both}
+.panel-tabs .tab{position:relative;overflow:hidden}
+.panel-tabs .tab:after{content:"";position:absolute;left:12px;right:12px;bottom:5px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+.panel-tabs .tab:hover:after,.panel-tabs .tab.active:after{transform:scaleX(1)}
+.identity-panel,.connect-panel{animation:panelInk .65s cubic-bezier(.16,1,.3,1) both}
+.id-card{animation:cardTrace 1s .15s cubic-bezier(.16,1,.3,1) both}
+.id-card:before{content:"";position:absolute;inset:0;border:1px solid #777;pointer-events:none;clip-path:inset(0 100% 100% 0);animation:borderTrace 1.2s .35s cubic-bezier(.16,1,.3,1) forwards}
+.id-card:after{animation:orbitDraw 1.5s .55s cubic-bezier(.16,1,.3,1) both}
+.satellite-id{animation:letterResolve .85s .5s cubic-bezier(.16,1,.3,1) both}
+.action-row{animation:cinemaFade .65s .65s both}
+.signal-runtime{animation:cinemaFade .65s .78s both}
+.architecture{animation:workspaceRise .8s .48s cubic-bezier(.16,1,.3,1) both}
+.status-item{transition:background .35s ease,padding .35s cubic-bezier(.2,.7,.2,1)}
+.status-item:hover{background:#ffffff05;padding-left:10px}
+.status-icon{transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s ease,color .35s ease}
+.status-item:hover .status-icon{transform:translateY(-2px) rotate(-4deg);border-color:#777;color:#fff}
+.primary-button,.secondary-button,.copy-button,.icon-button{position:relative;overflow:hidden}
+.primary-button:before,.secondary-button:before,.copy-button:before,.icon-button:before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 20%,#ffffff20 48%,transparent 76%);transform:translateX(-130%);transition:transform .65s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.primary-button:hover:before,.secondary-button:hover:before,.copy-button:hover:before,.icon-button:hover:before{transform:translateX(130%)}
+.chat-panel{animation:chatAssemble .7s cubic-bezier(.16,1,.3,1) both}
+.chat-head,.verify-peer,.chat-compose{animation:cinemaFade .55s both}
+.chat-head{animation-delay:.08s}.verify-peer{animation-delay:.16s}.chat-compose{animation-delay:.24s}
+.chat-messages{scroll-behavior:smooth}
+.message{animation:messageInk .32s cubic-bezier(.16,1,.3,1) both}
+.session-guide{animation:guideCinematic .55s cubic-bezier(.16,1,.3,1) both}
+.session-guide-symbol{animation:markDraw .9s .2s cubic-bezier(.16,1,.3,1) both}
+.session-guide-steps li{animation:stepReveal .5s cubic-bezier(.16,1,.3,1) both}
+.session-guide-steps li:nth-child(2){animation-delay:.08s}.session-guide-steps li:nth-child(3){animation-delay:.16s}
+.notice{animation:noticeCinematic .3s cubic-bezier(.16,1,.3,1) both}
+@keyframes cinemaBar{from{opacity:0;transform:translateY(-12px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0)}}
+@keyframes markDraw{0%{opacity:0;transform:rotate(-45deg) scale(.55)}65%{opacity:1;transform:rotate(52deg) scale(1.08)}100%{transform:rotate(45deg) scale(1)}}
+@keyframes cinemaFade{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
+@keyframes lineIn{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@keyframes titleDraw{0%{opacity:0;clip-path:inset(0 100% 0 0);transform:translateY(12px);filter:blur(8px)}100%{opacity:1;clip-path:inset(0);transform:translateY(0);filter:blur(0)}}
+@keyframes orbitDraw{0%{opacity:0;transform:scale(.7) rotate(-28deg)}100%{opacity:.7;transform:scale(1) rotate(0)}}
+@keyframes workspaceRise{from{opacity:0;transform:translateY(22px);filter:blur(4px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes panelInk{from{opacity:0;transform:translateY(12px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:translateY(0);clip-path:inset(0)}}
+@keyframes cardTrace{from{opacity:.35;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes borderTrace{0%{clip-path:inset(0 100% 100% 0)}45%{clip-path:inset(0 0 100% 0)}100%{clip-path:inset(0)}}
+@keyframes letterResolve{from{opacity:0;letter-spacing:.22em;filter:blur(5px)}to{opacity:1;letter-spacing:.075em;filter:blur(0)}}
+@keyframes chatAssemble{from{opacity:0;transform:translateY(18px) scale(.99);clip-path:inset(0 0 18% 0)}to{opacity:1;transform:translateY(0) scale(1);clip-path:inset(0)}}
+@keyframes messageInk{from{opacity:0;transform:translateY(8px) scale(.985);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes guideCinematic{from{opacity:0;transform:translateY(18px) scale(.975);filter:blur(8px);clip-path:inset(8% 0 8% 0)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0);clip-path:inset(0)}}
+@keyframes stepReveal{from{opacity:0;transform:translateX(-9px)}to{opacity:1;transform:translateX(0)}}
+@keyframes noticeCinematic{from{opacity:0;transform:translate(-50%,12px) scale(.98);filter:blur(4px)}to{opacity:1;transform:translate(-50%,0) scale(1);filter:blur(0)}}
+@media(max-width:650px){.hero h1{animation-duration:.85s}.hero:after{animation-duration:1.4s}.workspace{animation-delay:.12s}.id-card{animation-delay:.08s}.architecture{animation-delay:.3s}}
+@media(prefers-reduced-motion:reduce){.topbar,.brand-mark,.hero,.hero .eyebrow,.hero h1,.hero-copy,.hero-status,.hero:after,.workspace,.panel-tabs,.identity-panel,.connect-panel,.id-card,.id-card:before,.id-card:after,.satellite-id,.action-row,.signal-runtime,.architecture,.chat-panel,.chat-head,.verify-peer,.chat-compose,.message,.session-guide,.session-guide-symbol,.session-guide-steps li,.notice{animation:none!important;clip-path:none!important;filter:none!important;transform:none!important;opacity:1!important}.primary-button:before,.secondary-button:before,.copy-button:before,.icon-button:before{display:none}}
