@@ -2,7 +2,8 @@
 const { validateSymbol, getCandles, sendError } = require("../../lib/market-data");
 const INTERVALS = new Set(["1min","5min","15min","30min","1h","4h","1day","1week","1month"]);
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "s-maxage=45, stale-while-revalidate=90");
+  const requestedInterval = String(req.query.interval || "1day");
+  res.setHeader("Cache-Control", requestedInterval === "1min" ? "s-maxage=5, stale-while-revalidate=5" : requestedInterval === "5min" ? "s-maxage=10, stale-while-revalidate=10" : "s-maxage=20, stale-while-revalidate=30");
   if (req.method !== "GET") { res.setHeader("Allow", "GET"); return res.status(405).json({ error: { code: "METHOD_NOT_ALLOWED", message: "Use GET." } }); }
   try {
     const symbol = validateSymbol(req.query.symbol), interval = String(req.query.interval || "1day");
