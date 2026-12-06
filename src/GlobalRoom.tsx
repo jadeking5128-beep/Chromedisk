@@ -87,7 +87,8 @@ export default function GlobalRoom({ online, peer, localId, registerHandler }: {
 
  useEffect(()=>{registerHandler(handleEvent);return()=>registerHandler(null)},[handleEvent,registerHandler])
  useEffect(()=>{
-  if(!online||!peer)return
+  if(!online){sessions.current.forEach(s=>s.close());sessions.current.clear();pendingBundles.current.clear();transfers.current.clear();setMembers([]);setReady([]);setVerified([]);setEntries([]);setStatus('WAITING FOR YOUR SATELLITE ID');return}
+  if(!peer)return
   setStatus('JOINING PUBLIC ROOM…')
   try{peer.joinGroup(ROOM_ID)}catch(e){setStatus(e instanceof Error?e.message:'Could not join the public room.')}
  },[online,peer])
@@ -123,7 +124,6 @@ export default function GlobalRoom({ online, peer, localId, registerHandler }: {
   }catch(e){setStatus(e instanceof Error?e.message:'Group image transfer failed.');setProgress('')}
   finally{setBusy(false)}
  }
- function leave(){try{peer?.leaveGroup(ROOM_ID)}catch{}sessions.current.forEach(s=>s.close());sessions.current.clear();setMembers([]);setReady([]);setVerified([]);setEntries([]);setStatus('LEFT PUBLIC ROOM')}
  return <section className="global-room">
   <div className="global-room-head"><div><span className="section-index">03 / OPEN NETWORK</span><h2><Radio size={19}/> GLOBAL ROOM</h2><p>PUBLIC ADDRESS · {ROOM_ID}</p></div><span className={online?'state-mark good':'state-mark pending'}>{online?'LIVE LINK':'OFFLINE'}</span></div>
   <div className="global-room-meta"><span><Users size={13}/> {members.length+ (online?1:0)} ONLINE</span><span>{status}</span></div>
@@ -133,7 +133,6 @@ export default function GlobalRoom({ online, peer, localId, registerHandler }: {
    {progress&&<div className="global-progress">{progress}</div>}
    <form className="global-compose" onSubmit={e=>{e.preventDefault();sendText()}}><label title="Send encrypted image"><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" disabled={!allReady||busy} onChange={e=>{const f=e.target.files?.[0];if(f)void sendImage(f);e.currentTarget.value=''}}/><ImageIcon size={16}/></label><input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Message everyone online…" maxLength={4000}/><button type="submit" disabled={!draft.trim()||!allReady}><Send size={16}/></button></form>
    <p className="global-warning"><LockKeyhole size={13}/> Messages are delivered only to currently connected members. Verify each fingerprint independently. New members cannot read earlier messages.</p>
-   <button className="global-leave" onClick={leave}>LEAVE GLOBAL ROOM</button>
   </>}
  </section>
 }
