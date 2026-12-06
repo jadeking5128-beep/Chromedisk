@@ -400,8 +400,20 @@
     const details=item.state.node.querySelector(".cd-advanced");
     if(details)renderAlerts(key,details);
   }
+  function cleanupCard(node) {
+    if(!node||node.isConnected)return;
+    const cardsToClean=[];
+    if(node.matches?.(".cd-market-card"))cardsToClean.push(node);
+    node.querySelectorAll?.(".cd-market-card").forEach(card=>cardsToClean.push(card));
+    cardsToClean.forEach(card=>{
+      let key;try{key=decodeURIComponent(card.dataset.card||"");}catch(_){return;}
+      const replay=replays.get(key);if(replay?.timer)clearInterval(replay.timer);
+      replays.delete(key);views.delete(key);drawingTools.delete(key);pendingTrend.delete(key);lastPrices.delete(key);
+    });
+  }
   const observer=new MutationObserver(records=>{
     records.forEach(record=>{
+      record.removedNodes.forEach(cleanupCard);
       record.addedNodes.forEach(node=>{
         if(node.nodeType!==1)return;
         if(node.matches?.(".cd-market-card"))ensure(node);
