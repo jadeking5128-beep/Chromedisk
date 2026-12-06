@@ -443,7 +443,7 @@
     if (wasFollowingLive) timeScale.scrollToRealTime();
     const show20 = $('[data-sma="20"]', state.node)?.checked;
     const show50 = $('[data-sma="50"]', state.node)?.checked;
-    const lineData = period => rows.map((x,i) => ({ time: Math.floor(Number(x.timestamp)), value: i >= period - 1 ? rows.slice(i-period+1,i+1).reduce((sum,row)=>sum+row.close,0)/period : null })).filter(x => x.value !== null);
+    const lineData = period => { let sum=0; const out=[]; rows.forEach((row,i)=>{sum+=row.close;if(i>=period)sum-=rows[i-period].close;if(i>=period-1)out.push({time:Math.floor(Number(row.timestamp)),value:sum/period});});return out; };
     view.sma20.setData(show20 ? lineData(20) : []);
     view.sma50.setData(show50 ? lineData(50) : []);
     window.dispatchEvent(new CustomEvent("chromedisk:chart-updated", { detail: { key, interval: state.interval } }));
@@ -660,7 +660,13 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
+  let resizeFrame = 0;
   window.addEventListener("resize", () => {
-    for (const state of cards.values()) drawChart(state);
-  });
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      // Lightweight Charts owns its own ResizeObserver; redraw only the canvas fallback.
+      for (const state of cards.values()) if (!tvCharts.has(keyOf(state.item))) drawChart(state);
+    });
+  }, { passive: true });
 })();
