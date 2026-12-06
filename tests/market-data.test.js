@@ -62,6 +62,14 @@ test("quote normalization uses the provider market price and finite prior close"
   assert.equal(quote.percentChange, 20);
 });
 
+test("quote normalization rejects missing or invalid market prices", () => {
+  assert.throws(() => market.normalizeQuote({
+    meta: { symbol: "EMPTY" },
+    timestamp: [],
+    indicators: { quote: [{}] }
+  }, "EMPTY"), error => error.code === "INVALID_QUOTE");
+});
+
 test("crypto pair recognition is explicit and does not infer arbitrary tickers", () => {
   assert.equal(publicMarket.cryptoPair("BTCUSDT"), "BTCUSDT");
   assert.equal(publicMarket.cryptoPair("BTC/USDT"), "BTCUSDT");
