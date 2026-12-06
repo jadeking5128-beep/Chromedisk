@@ -12,6 +12,7 @@
   let activeMarketKey = (() => { try { return localStorage.getItem("chromedisk-active-market-v1") || ""; } catch (_) { return ""; } })();
   const cards = new Map();
   const dataCache = new Map();
+  const tvCharts = new Map();
   let markets = readMarkets();
   let searchTimer = null;
   let quoteTimer = null;
@@ -117,12 +118,14 @@
       '<div class="cd-chart-controls"><div class="cd-frames">' + frames.map(([value, label]) =>
         '<button data-card-frame="' + value + '" class="' + (timeframe === value ? "selected" : "") + '">' + label + '</button>'
       ).join("") + '</div><div class="cd-indicators"><label><input type="checkbox" data-sma="20" checked> SMA 20</label><label><input type="checkbox" data-sma="50"> SMA 50</label></div></div>' +
-      '<div class="cd-chart-wrap"><canvas class="cd-chart" aria-label="' + esc(item.symbol) + ' provider candlestick chart"></canvas><div class="cd-chart-loading" aria-hidden="true"><span>UPDATING MARKET DATA</span></div><div class="cd-chart-tooltip" hidden></div></div>' +
+      '<div class="cd-chart-wrap"><div class="cd-tv-chart" role="img" aria-label="' + esc(item.symbol) + ' provider candlestick chart"></div><canvas class="cd-chart" hidden></canvas><div class="cd-chart-loading" aria-hidden="true"><span>UPDATING MARKET DATA</span></div><div class="cd-chart-tooltip" hidden></div></div>' +
       '<div class="cd-chart-legend"><span><i class="cd-up"></i> UP CLOSE</span><span><i class="cd-down"></i> DOWN CLOSE</span><span>VOLUME / SMA OVERLAYS</span></div>' +
       '<div class="cd-chart-foot"><span data-chart-info>LOADING HISTORICAL OHLCV…</span><span data-source>PUBLIC FEED</span></div>' +
       '<div class="cd-card-error" data-error hidden></div></article>';
   }
   function renderWorkspace(root, structure) {
+    for (const chart of tvCharts.values()) { try { chart.chart.remove(); } catch (_) {} }
+    tvCharts.clear();
     cards.clear();
     if (!structure && !markets.some(x => keyOf(x) === activeMarketKey)) activeMarketKey = keyOf(markets[0]);
     const selected = structure ? [{ ...activeStructure, interval: activeStructure.interval || "1day" }] : [markets.find(x => keyOf(x) === activeMarketKey) || markets[0]];
