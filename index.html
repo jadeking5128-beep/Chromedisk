@@ -1,63 +1,107 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#000000"><meta name="description" content="Chromedisk — global market structure, reimagined. Launching December 26, 2026.">
-<title>Chromedisk — The next perspective</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Chromedisk — an educational workspace for exploring global market structure, liquidity and price behaviour through simulated examples.">
+<title>Chromedisk — Global Market Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 <div class="noise"></div>
-<header class="header">
- <a class="wordmark" href="#" aria-label="Chromedisk home"><span class="symbol">C<span>/</span></span><span>CHROMEDISK</span></a>
- <div class="header-right"><span class="edition">INDEPENDENT MARKET INTELLIGENCE</span><button class="access-open" id="openAccess">EARLY ACCESS <span>↗</span></button></div>
-</header>
-<main>
- <section class="hero">
-  <div class="hero-meta"><span>001 — A NEW PERSPECTIVE</span><span>GLOBAL / 2026</span></div>
-  <div class="hero-center">
-   <div class="disc-stage" aria-hidden="true"><div class="disc-ring ring-a"></div><div class="disc-ring ring-b"></div><div class="disc"><div class="disc-cut"></div><span>C<span>/</span></span></div><div class="disc-cross"></div></div>
-   <p class="overline"><i></i> THE MARKET, WITHOUT THE NOISE</p>
-   <h1>READ THE<br><span>WHOLE PICTURE.</span></h1>
-   <p class="hero-copy">A sharper way to explore global markets.<br>Structure, liquidity and context — in one place.</p>
-   <div class="hero-actions"><button class="primary" id="heroAccess">ENTER EARLY ACCESS <span>↗</span></button><a class="text-link" href="https://github.com/jadeking5128-beep/Chromedisk" target="_blank" rel="noreferrer">FOLLOW THE BUILD <span>↗</span></a></div>
-  </div>
-  <div class="hero-bottom"><span>BUILT FOR CURIOSITY.</span><span>NOT FINANCIAL ADVICE.</span><span>SCROLL TO EXPLORE ↓</span></div>
- </section>
- <section class="manifesto">
-  <div class="section-label"><span>002 / THE IDEA</span><span>LESS NOISE. MORE SIGNAL.</span></div>
-  <div class="manifesto-grid"><h2>Markets move.<br><em>Patterns remain.</em></h2><p>Chromedisk is being built as an educational workspace for understanding how global markets behave. Explore market structure, liquidity concepts and chart behaviour through clear visual tools and simulated examples.</p></div>
-  <div class="feature-grid">
-   <article class="feature"><span class="feature-no">01</span><div class="feature-icon">⌁</div><h3>MARKET STRUCTURE</h3><p>Explore swings, breaks and shifts in market structure with annotated examples.</p><span class="feature-foot">LEARN THE FRAMEWORK ↗</span></article>
-   <article class="feature"><span class="feature-no">02</span><div class="feature-icon">◉</div><h3>LIQUIDITY CONCEPTS</h3><p>Understand liquidity pools, sweeps and imbalances through visual demonstrations.</p><span class="feature-foot">SEE THE MECHANICS ↗</span></article>
-   <article class="feature"><span class="feature-no">03</span><div class="feature-icon">▥</div><h3>GLOBAL VIEW</h3><p>Study market sessions and asset classes across major regions of the world.</p><span class="feature-foot">THINK GLOBALLY ↗</span></article>
-  </div>
- </section>
- <section class="release">
-  <div class="section-label"><span>003 / RELEASE WINDOW</span><span>DECEMBER 26, 2026</span></div>
-  <div class="release-row"><div><p class="overline">THE COUNTDOWN IS ON</p><h2>SEE YOU<br><em>ON THE OTHER SIDE.</em></h2></div><div class="timer-box"><div class="timer" role="timer" aria-live="off"><div><strong id="days">20</strong><small>DAYS</small></div><b>:</b><div><strong id="hours">00</strong><small>HOURS</small></div><b>:</b><div><strong id="minutes">00</strong><small>MINUTES</small></div><b>:</b><div><strong id="seconds">00</strong><small>SECONDS</small></div></div><div class="progress"><span id="progress"></span></div><div class="timer-foot"><span>CHROMEDISK / 0.1</span><span id="status">RELEASE SEQUENCE ACTIVE</span></div></div></div>
- </section>
-</main>
-<footer><a class="wordmark" href="#"><span class="symbol">C<span>/</span></span><span>CHROMEDISK</span></a><span>© 2026 CHROMEDISK</span><span>GLOBAL BY DESIGN.</span></footer>
-<div class="modal" id="accessModal" aria-hidden="true">
- <div class="modal-backdrop" data-close></div>
- <section class="access-panel" role="dialog" aria-modal="true" aria-labelledby="accessTitle">
-  <button class="close" id="closeAccess" aria-label="Close">×</button>
-  <div class="panel-top"><span class="mini-mark">C<span>/</span></span><span>CHROMEDISK / PRIVATE PREVIEW</span><span>001</span></div>
-  <div id="lockedView">
-   <p class="overline">A FIRST LOOK, BEFORE THE WORLD</p><h2 id="accessTitle">EARLY<br><em>ACCESS.</em></h2>
-   <p class="panel-copy">Enter your access code to explore the private product preview.</p>
-   <form id="accessForm"><label for="accessCode">ACCESS CODE</label><div class="code-row"><input id="accessCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••" aria-label="Access code"><button type="submit">UNLOCK ↗</button></div><p class="error" id="error" role="status"></p></form>
-   <div class="panel-bottom"><span>INVITE-ONLY PREVIEW</span><span>NO ACCOUNT REQUIRED</span></div>
-  </div>
-  <div id="unlockedView" hidden>
-   <p class="overline">ACCESS CONFIRMED / WELCOME INSIDE</p><h2>THE<br><em>PREVIEW.</em></h2>
-   <nav class="preview-tabs" aria-label="Preview sections"><button class="selected" data-tab="overview">OVERVIEW</button><button data-tab="features">FEATURES</button><button data-tab="roadmap">ROADMAP</button></nav>
-   <div class="preview-content" id="previewContent"><span class="preview-tag">PRODUCT DIRECTION</span><h3>GLOBAL MARKET LEARNING.</h3><p>Chromedisk is an educational workspace for exploring international market structure with simulated examples. No live trading or execution.</p><div class="preview-stat-grid"><div><strong>03</strong><small>CORE MODULES</small></div><div><strong>01</strong><small>GLOBAL VIEW</small></div><div><strong>26.12</strong><small>TARGET RELEASE</small></div></div></div>
-   <div class="panel-bottom"><span>PRIVATE PREVIEW / 0.1</span><button id="lockAgain">LOCK PREVIEW ↗</button></div>
-  </div>
- </section>
+<div id="landing" class="landing">
+  <header class="site-header">
+    <a class="wordmark" href="#" aria-label="Chromedisk home"><span class="brand-disc">C<span>/</span></span><span>CHROMEDISK</span></a>
+    <div class="header-actions"><span class="edition">GLOBAL / EDUCATION</span><button class="outline-button" data-open-access>EARLY ACCESS <span>↗</span></button></div>
+  </header>
+  <main>
+    <section class="landing-hero">
+      <div class="hero-meta"><span>001 — A NEW PERSPECTIVE</span><span>INDEPENDENT / GLOBAL</span></div>
+      <div class="hero-core">
+        <div class="disc-stage" aria-hidden="true"><div class="disc-ring ring-a"></div><div class="disc-ring ring-b"></div><div class="disc"><span>C<span>/</span></span></div></div>
+        <p class="eyebrow"><i></i> THE MARKET, WITHOUT THE NOISE</p>
+        <h1>READ THE<br><span>WHOLE PICTURE.</span></h1>
+        <p class="hero-copy">A sharper way to explore global markets.<br>Structure, liquidity and context — in one place.</p>
+        <div class="hero-actions"><button class="solid-button" data-open-access>ENTER EARLY ACCESS <span>↗</span></button><a class="text-link" href="https://github.com/jadeking5128-beep/Chromedisk" target="_blank" rel="noreferrer">FOLLOW THE BUILD ↗</a></div>
+      </div>
+      <div class="hero-bottom"><span>BUILT FOR CURIOSITY.</span><span>SIMULATED / EDUCATIONAL</span><a href="#manifesto">SCROLL TO EXPLORE ↓</a></div>
+    </section>
+    <section class="manifesto" id="manifesto">
+      <div class="section-label"><span>002 / THE IDEA</span><span>LESS NOISE. MORE CONTEXT.</span></div>
+      <div class="manifesto-grid"><h2>Markets move.<br><em>Patterns remain.</em></h2><p>Chromedisk is an educational workspace for understanding how markets behave. Explore structure, liquidity concepts and chart behaviour through visual tools, guided lessons and simulated scenarios.</p></div>
+      <div class="feature-strip">
+        <article><span>01</span><b>STRUCTURE LAB</b><p>Explore swings, breaks and shifts with annotated chart examples.</p></article>
+        <article><span>02</span><b>LIQUIDITY BOARD</b><p>Understand pools, sweeps and imbalances through visual demonstrations.</p></article>
+        <article><span>03</span><b>GLOBAL VIEW</b><p>Study sessions, regions and asset classes from one workspace.</p></article>
+      </div>
+    </section>
+    <section class="release-section">
+      <div class="section-label"><span>003 / RELEASE WINDOW</span><span>DECEMBER 26, 2026</span></div>
+      <div class="release-grid"><div><p class="eyebrow">THE COUNTDOWN IS ON</p><h2>SEE YOU<br><em>ON THE OTHER SIDE.</em></h2></div><div class="timer-card"><div class="timer"><div><strong id="days">20</strong><small>DAYS</small></div><b>:</b><div><strong id="hours">00</strong><small>HOURS</small></div><b>:</b><div><strong id="minutes">00</strong><small>MINUTES</small></div><b>:</b><div><strong id="seconds">00</strong><small>SECONDS</small></div></div><div class="progress"><span id="progress"></span></div><div class="timer-foot"><span>CHROMEDISK / 0.1</span><span id="status">RELEASE SEQUENCE ACTIVE</span></div></div></div>
+    </section>
+  </main>
+  <footer class="site-footer"><a class="wordmark" href="#"><span class="brand-disc">C<span>/</span></span><span>CHROMEDISK</span></a><span>© 2026 CHROMEDISK</span><span>GLOBAL BY DESIGN.</span></footer>
 </div>
+
+<div id="app" class="app-shell" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand"><a class="wordmark" href="#" data-home><span class="brand-disc">C<span>/</span></span><span>CHROMEDISK</span></a><button class="sidebar-close" id="sidebarClose" aria-label="Close navigation">×</button></div>
+    <div class="workspace-label">WORKSPACE <span>01</span></div>
+    <nav class="side-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span><span>Market X-Ray</span><kbd>01</kbd></button>
+      <button class="nav-item" data-view="structure"><span class="nav-icon">⌁</span><span>Structure Lab</span><kbd>02</kbd></button>
+      <button class="nav-item" data-view="liquidity"><span class="nav-icon">◉</span><span>Liquidity Board</span><kbd>03</kbd></button>
+      <button class="nav-item" data-view="sessions"><span class="nav-icon">◷</span><span>Global Sessions</span><kbd>04</kbd></button>
+      <div class="nav-divider"></div>
+      <div class="workspace-label">RESEARCH <span>02</span></div>
+      <button class="nav-item" data-view="journal"><span class="nav-icon">▤</span><span>Study Journal</span><kbd>05</kbd></button>
+      <button class="nav-item" data-view="academy"><span class="nav-icon">▧</span><span>Learning Centre</span><kbd>06</kbd></button>
+      <button class="nav-item" data-view="replay"><span class="nav-icon">◫</span><span>Replay Lab</span><kbd>07</kbd></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="simulation-note"><span class="status-dot"></span><div><b>SIMULATION MODE</b><small>All data is illustrative</small></div></div>
+      <button class="lock-button" id="lockApp"><span>↗</span> LOCK PREVIEW</button>
+      <div class="side-version">CHROMEDISK / BUILD 0.1.0</div>
+    </div>
+  </aside>
+  <div class="app-main">
+    <header class="app-topbar">
+      <div class="top-left"><button class="menu-button" id="menuButton" aria-label="Open navigation">☰</button><div class="breadcrumbs"><span>CHROMEDISK</span><i>/</i><b id="pageName">MARKET X-RAY</b></div></div>
+      <div class="top-right"><span class="global-tag"><i></i> GLOBAL SIMULATION</span><button class="icon-button" id="searchOpen" aria-label="Search">⌕</button><button class="avatar" id="profileButton" aria-label="Preview profile">T</button></div>
+    </header>
+    <main class="view-root" id="viewRoot" tabindex="-1"></main>
+    <footer class="app-footer"><span>CHROMEDISK © 2026</span><span>EDUCATIONAL SIMULATION · NOT FINANCIAL ADVICE</span><span>DATASET: SYNTHETIC / CD-001</span></footer>
+  </div>
+</div>
+
+<div class="modal" id="accessModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-access></div>
+  <section class="access-panel" role="dialog" aria-modal="true" aria-labelledby="accessTitle">
+    <button class="close-button" id="closeAccess" aria-label="Close">×</button>
+    <div class="panel-top"><span class="brand-disc">C<span>/</span></span><span>CHROMEDISK / PRIVATE PREVIEW</span><span>001</span></div>
+    <div id="lockedView">
+      <p class="eyebrow">A FIRST LOOK, BEFORE THE WORLD</p><h2 id="accessTitle">EARLY<br><em>ACCESS.</em></h2>
+      <p class="panel-copy">Enter your access code to explore the Chromedisk research workspace.</p>
+      <form id="accessForm"><label for="accessCode">ACCESS CODE</label><div class="code-row"><input id="accessCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••" aria-label="Access code"><button type="submit">UNLOCK ↗</button></div><p class="error" id="accessError" role="status"></p></form>
+      <div class="panel-bottom"><span>INVITE-ONLY PREVIEW</span><span>LOCAL DEMO GATE</span></div>
+    </div>
+  </section>
+</div>
+
+<div class="modal search-modal" id="searchModal" aria-hidden="true">
+  <div class="modal-backdrop" data-close-search></div>
+  <section class="search-panel" role="dialog" aria-modal="true" aria-label="Search Chromedisk">
+    <div class="search-input-row"><span>⌕</span><input id="globalSearch" type="search" placeholder="Search tools, concepts, pages..." autocomplete="off"><kbd>ESC</kbd></div>
+    <div class="search-results" id="searchResults"></div>
+    <div class="search-hint">NAVIGATE CHROMEDISK <span>↑ ↓ TO MOVE · ENTER TO OPEN</span></div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 <script src="/script.js"></script>
-</body></html>
+</body>
+</html>
