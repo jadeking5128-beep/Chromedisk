@@ -21,7 +21,8 @@ jobs:
         with:
           node-version: 22
       - name: Validate frontend JavaScript
-        run: node --check script.js
+        run: |
+          node --check script.js
           node --check phase2.js
       - name: Validate API and shared modules
         run: |
