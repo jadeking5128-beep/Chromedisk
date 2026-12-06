@@ -12,6 +12,7 @@
     ["1h", "1H"], ["4h", "4H"], ["1day", "1D"], ["1week", "1W"]
   ];
   const cards = new Map();
+  const dataCache = new Map();
   let markets = readMarkets();
   let searchTimer = null;
   let quoteTimer = null;
@@ -133,8 +134,19 @@
       const encodedKey = encodeURIComponent(key);
       const node = Array.from(root.querySelectorAll("[data-card]")).find(element => element.dataset.card === encodedKey);
       if (!node) return;
-      cards.set(key, { item, node, candles: [], quote: null, hover: null, request: 0 });
-      loadCard(key, true);
+      const cached = dataCache.get(key);
+      const state = cached
+        ? { ...cached, item, node, hover: null, request: 0 }
+        : { item, node, candles: [], quote: null, interval: item.interval || "1day", hover: null, request: 0 };
+      cards.set(key, state);
+      if (state.quote && state.candles.length && state.interval === (item.interval || "1day")) {
+        renderQuote(state);
+        const info = $("[data-chart-info]", node);
+        if (info) info.textContent = state.candles.length + " CACHED OHLCV BARS · " + state.interval + " · UTC";
+        drawChart(state);
+      } else {
+        loadCard(key, !state.quote);
+      }
     });
     const formId = structure ? "cdStructureSearch" : "cdMarketSearch";
     const form = $("#" + formId, root);
@@ -216,6 +228,7 @@
     if (remove) {
       const key = decodeURIComponent(remove.dataset.cardRemove);
       markets = markets.filter(x => keyOf(x) !== key);
+      dataCache.delete(key);
       if (!markets.length) markets = DEFAULTS.slice(0, 1).map(x => ({ ...x }));
       persist();
       renderWorkspace($("#viewRoot"), false);
@@ -258,6 +271,7 @@
       if (requestId !== state.request || !state.node.isConnected) return;
       const candleData = values[0];
       state.candles = candleData.candles || [];
+      state.interval = candleData.interval || state.item.interval || "1day";
       if (includeQuote || !state.quote) state.quote = values[1];
       renderQuote(state);
       const info = $("[data-chart-info]", state.node);
@@ -265,6 +279,7 @@
       const source = $("[data-source]", state.node);
       if (source) source.textContent = candleData.provider || "PROVIDER";
       drawChart(state);
+      dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
       statusSidebar(true, "Live provider response received");
     } catch (error) {
       if (requestId !== state.request || !state.node.isConnected) return;
@@ -421,6 +436,7 @@
         api(requestUrl("/api/market/quote", state.item)).then(q => {
           if (!state.node.isConnected) return;
           state.quote = q;
+          dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
           renderQuote(state);
           statusSidebar(true, "Provider responses received");
         }).catch(error => {
