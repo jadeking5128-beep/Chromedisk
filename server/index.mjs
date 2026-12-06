@@ -195,7 +195,7 @@ wss.on('connection', (socket) => {
       return
     }
 
-    if (['group-create', 'group-join', 'group-leave', 'group-packet'].includes(message.type)) {
+    if (['group-create', 'group-join', 'group-leave', 'group-packet', 'group-key-bundle'].includes(message.type)) {
       const roomId = typeof message.roomId === 'string' ? message.roomId.toUpperCase() : ''
       if (!GROUP_CODE_PATTERN.test(roomId)) { reject(socket, 'invalid_group', 'Invalid temporary group code.'); return }
       if (message.type === 'group-create') {
@@ -221,6 +221,12 @@ wss.on('connection', (socket) => {
         for (const memberId of members) send(onlinePeers.get(memberId), { type: 'group-member-left', roomId, satelliteId: socket.satelliteId })
         if (members.size === 0) groupRooms.delete(roomId)
         send(socket, { type: 'group-left', roomId })
+        return
+      }
+      if (message.type === 'group-key-bundle') {
+        const targetId = typeof message.targetId === 'string' ? message.targetId.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''
+        if (!members.has(targetId) || targetId === socket.satelliteId || !message.bundle || typeof message.bundle !== 'object' || JSON.stringify(message.bundle).length > 12_000) { reject(socket, 'invalid_group_bundle', 'Invalid group pre-key bundle target or payload.'); return }
+        send(onlinePeers.get(targetId), { type: 'group-key-bundle', roomId, from: socket.satelliteId, bundle: message.bundle })
         return
       }
       if (message.type === 'group-packet') {
