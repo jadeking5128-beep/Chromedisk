@@ -82,7 +82,7 @@
     try {
       const status = await api("/api/market/status");
       const available = !!(status.configured || status.status === "public_feed" || status.provider);
-      statusSidebar(available, available ? "Public provider responding" : "Public provider unavailable");
+      statusSidebar(false, available ? "Public sources configured; live availability is checked per instrument" : "Public status endpoint unavailable");
       return status;
     } catch (error) {
       statusSidebar(false, "Status check unavailable");
@@ -193,8 +193,8 @@
     verifyStatus().then(status => {
       const state = $("#cdFeedState", root);
       if (state) {
-        state.classList.toggle("connected", !!(status?.configured || status?.status === "public_feed" || status?.provider));
-        state.innerHTML = '<i></i> ' + ((status?.configured || status?.status === "public_feed" || status?.provider) ? "PUBLIC FEED AVAILABLE" : "PUBLIC FEED UNAVAILABLE");
+        state.classList.remove("connected");
+        state.innerHTML = '<i></i> ' + ((status?.configured || status?.status === "public_feed" || status?.provider) ? "PUBLIC SOURCES LISTED · NOT LIVE-VERIFIED" : "PUBLIC FEED STATUS UNKNOWN");
       }
     });
     startAutoRefresh();
