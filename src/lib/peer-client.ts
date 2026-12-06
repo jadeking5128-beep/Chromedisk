@@ -18,7 +18,7 @@ export class PeerClient{
  private async handle(m:Message){
   if(m.type==='offer'&&m.sdp){await this.ensurePeer(false);await this.pc!.setRemoteDescription({type:'offer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc!.addIceCandidate(c);const a=await this.pc!.createAnswer();await this.pc!.setLocalDescription(a);this.sendSignal('answer',{targetId:m.from,sdp:a.sdp})}
   else if(m.type==='answer'&&m.sdp&&this.pc){await this.pc.setRemoteDescription({type:'answer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc.addIceCandidate(c)}
-  else if(m.type==='ice-candidate'&&m.candidate&&this.pc){if(this.pc.remoteDescription)await this.pc.addIceCandidate(m.candidate);else this.queuedIce.push(m.candidate)}
+  else if(m.type==='ice-candidate'&&m.candidate){if(this.pc?.remoteDescription)await this.pc.addIceCandidate(m.candidate);else this.queuedIce.push(m.candidate)}
   else if(m.type==='key-bundle'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
   else if(m.type==='connect'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
   else if(m.type==='error'||m.type==='reject'){this.hooks.onEvent(m)}
