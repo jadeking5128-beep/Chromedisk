@@ -58,6 +58,7 @@
   $("#lockApp").addEventListener("click",()=>{stopReplay();app.hidden=true;landing.hidden=false;document.body.classList.remove("inside-app");$("#accessCode").value="";openAccess()});
 
   function chartSvg(seed=1,count=54,overlays=true){
+    const opts=typeof overlays==="object"?overlays:{ob:overlays,levels:overlays,fvg:false,labels:false};
     let x=20,y=145,parts=[],candles=[];
     for(let i=0;i<count;i++){
       const drift=Math.sin((i+seed)*.43)*5+Math.cos((i+seed)*.17)*3+(i%9===0?-4:1.3);
@@ -74,12 +75,21 @@
       parts.push('<line x1="'+c.x+'" y1="'+c.high+'" x2="'+c.x+'" y2="'+c.low+'" stroke="'+color+'" stroke-width="1"/>');
       parts.push('<rect x="'+(c.x-2.7)+'" y="'+Math.min(c.open,c.close)+'" width="5.4" height="'+Math.max(2,Math.abs(c.close-c.open))+'" fill="'+color+'" opacity="'+(rising?".95":".72")+'"/>');
     });
-    if(overlays){
+    if(opts.ob){
       parts.push('<rect x="'+(minX+235)+'" y="82" width="112" height="31" fill="#f5f5f5" opacity=".10" stroke="#fff" stroke-dasharray="3 3"/>');
       parts.push('<text x="'+(minX+240)+'" y="77" fill="#aaa" font-size="8" font-family="monospace">ORDER BLOCK STUDY</text>');
-      parts.push('<rect x="'+(minX+375)+'" y="145" width="92" height="22" fill="#fff" opacity=".07" stroke="#aaa" stroke-dasharray="2 3"/>');
+    }
+    if(opts.levels){
       parts.push('<line x1="'+(minX+80)+'" y1="90" x2="'+(maxX-10)+'" y2="90" stroke="#aaa" stroke-dasharray="4 5" opacity=".5"/>');
       parts.push('<text x="'+(maxX-5)+'" y="85" fill="#888" font-size="8" text-anchor="end" font-family="monospace">REFERENCE HIGH</text>');
+    }
+    if(opts.fvg){
+      parts.push('<rect x="'+(minX+375)+'" y="145" width="92" height="22" fill="#fff" opacity=".07" stroke="#aaa" stroke-dasharray="2 3"/>');
+      parts.push('<text x="'+(minX+380)+'" y="140" fill="#aaa" font-size="8" font-family="monospace">FVG STUDY</text>');
+    }
+    if(opts.labels){
+      parts.push('<text x="'+(minX+150)+'" y="58" fill="#eee" font-size="9" font-family="monospace">BOS</text>');
+      parts.push('<text x="'+(minX+420)+'" y="128" fill="#aaa" font-size="9" font-family="monospace">CHoCH</text>');
     }
     [50,100,150,200].forEach(v=>parts.push('<line x1="12" y1="'+v+'" x2="'+(maxX+8)+'" y2="'+v+'" stroke="#292929" stroke-width="1"/>'));
     return '<svg class="price-chart" viewBox="0 0 '+(maxX+20)+' 238" role="img" aria-label="Synthetic candlestick chart for educational study">'+parts.join("")+'</svg>';
@@ -125,7 +135,7 @@
     '<div class="chart-toolbar"><div class="field-group"><label for="chartAsset">SERIES</label><select id="chartAsset"><option>North 100</option><option>Euro 40</option><option>Pacific 50</option><option>Aurum / USD</option><option>Digital 01</option></select></div><div class="timeframes" role="group" aria-label="Synthetic timeframe"><button class="selected" data-frame="1H">1H</button><button data-frame="4H">4H</button><button data-frame="1D">1D</button><button data-frame="1W">1W</button></div><span class="data-badge"><i></i> SIMULATED</span></div>'+
     '<div class="panel chart-panel"><div class="panel-heading"><div><span class="panel-index">PRICE STRUCTURE / EXAMPLE SERIES</span><h2 id="chartTitle">North 100 <small>· 1H</small></h2></div><div class="chart-value"><b>124.82</b><span class="up">+0.62% <small>ILLUSTRATIVE</small></span><button class="plain-link" id="saveChartStudy">SAVE STUDY ↗</button></div></div><div class="chart-legend"><span><i class="legend-white"></i> SYNTHETIC CANDLES</span><span><i class="legend-zone"></i> ORDER BLOCK STUDY</span><span><i class="legend-dash"></i> REFERENCE LEVEL</span></div><div id="chartMount">'+chartSvg(2,54,true)+'</div><div class="chart-axis"><span>01:00</span><span>05:00</span><span>09:00</span><span>13:00</span><span>17:00</span><span>21:00</span></div></div>'+
     '<div class="annotation-layout"><section class="panel annotation-panel"><div class="panel-heading"><div><span class="panel-index">ANNOTATION LAYERS</span><h2>Chart overlays</h2></div></div><div class="toggle-list"><label><span><b>Order block zones</b><small>Discretionary candle-origin annotation</small></span><input type="checkbox" checked data-overlay="ob"><i></i></label><label><span><b>Reference highs / lows</b><small>Prior visible swing points</small></span><input type="checkbox" checked data-overlay="levels"><i></i></label><label><span><b>Fair value gap</b><small>Three-candle range gap example</small></span><input type="checkbox" data-overlay="fvg"><i></i></label><label><span><b>Structure labels</b><small>BOS / CHoCH concept markers</small></span><input type="checkbox" data-overlay="labels"><i></i></label></div></section><section class="panel concept-note"><span class="panel-index">READ THE CHART</span><h2>Annotations are interpretations.</h2><p>Order blocks, BOS and CHoCH have discretionary definitions. Chromedisk uses simplified rules in its study examples so the visual language can be explored consistently.</p><button class="panel-link" data-go="academy">OPEN CONCEPT LIBRARY ↗</button></section></div>';
-    let seed=2,frame="1H",asset="North 100";const draw=()=>{$("#chartTitle").innerHTML=asset+' <small>· '+frame+'</small>';$("#chartMount").innerHTML=chartSvg(seed,54,$('[data-overlay="ob"]').checked||$('[data-overlay="levels"]').checked||$('[data-overlay="fvg"]').checked||$('[data-overlay="labels"]').checked)};
+    let seed=2,frame="1H",asset="North 100";const draw=()=>{$("#chartTitle").innerHTML=asset+' <small>· '+frame+'</small>';$("#chartMount").innerHTML=chartSvg(seed,54,{ob:$('[data-overlay="ob"]').checked,levels:$('[data-overlay="levels"]').checked,fvg:$('[data-overlay="fvg"]').checked,labels:$('[data-overlay="labels"]').checked})};
     $("#chartAsset").addEventListener("change",e=>{asset=e.target.value;seed=e.target.selectedIndex+2;draw()});
     $$("[data-frame]").forEach(b=>b.addEventListener("click",()=>{$$("[data-frame]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");frame=b.dataset.frame;seed+=1;draw()}));
     Array.from(document.querySelectorAll("[data-overlay]")).forEach(c=>c.addEventListener("change",()=>{draw();showToast("CHART LAYERS UPDATED")}));
