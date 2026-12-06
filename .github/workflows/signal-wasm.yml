@@ -42,9 +42,9 @@ jobs:
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Install app dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Install adapter dependencies
-        run: npm --prefix vendor/libsignal-wasm install
+        run: npm --prefix vendor/libsignal-wasm install --no-audit --no-fund
       - name: Compile Signal adapter to WebAssembly
         run: npm run build:signal
       - name: Type-check and build Chromedisk
