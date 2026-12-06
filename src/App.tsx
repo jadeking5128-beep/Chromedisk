@@ -30,7 +30,7 @@ export default function App(){
      if(m.type==='error')setNotice({kind:'error',text:m.message||m.code||'Signaling error'})
     }
    })
-   peerRef.current=peer;await peer.start(SIGNALING_URL,satelliteId,bundle);setOnline(true);setNetworkState('WAITING FOR PEER')
+   peerRef.current=peer;await peer.start(SIGNALING_URL,satelliteId,bundle);setOnline(true);setNetworkState('ACTIVATED · WAITING FOR PEER')
    setNotice({kind:'ok',text:'Temporary address is online. Keep this tab open to receive a connection.'})
   }catch(e){peerRef.current?.close();peerRef.current=null;secureRef.current?.close();secureRef.current=new SecureSession();setNotice({kind:'error',text:e instanceof Error?e.message:'Could not activate temporary address.'});setNetworkState('OFFLINE');setOnline(false)}
   finally{setBusy(false)}
