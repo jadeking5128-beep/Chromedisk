@@ -2,7 +2,7 @@
   "use strict";
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
-  const RELEASE_AT = Date.UTC(2026, 11, 27, 0, 0, 0);
+  const RELEASE_AT = Date.UTC(2026, 11, 26, 0, 0, 0);
   const COUNTDOWN_START = Date.UTC(2026, 11, 6, 0, 0, 0);
   const accessCode = "0011";
   const storeKey = "chromedisk-study-journal-v1";
@@ -150,7 +150,7 @@
     if (!statusNode) return;
     try {
       const status = await marketApi("/api/market/status");
-      statusNode.innerHTML = '<span class="feed-indicator '+(status.configured?"connected":"pending")+'"></span><b>'+(status.configured?"PROVIDER CONFIGURED":"API KEY REQUIRED")+'</b><small>'+escapeHtml(status.message)+'</small>';
+      statusNode.innerHTML = '<span class="feed-indicator pending"></span><b>PUBLIC SOURCES LISTED</b><small>'+escapeHtml(status.message)+' Live availability is checked separately for each instrument.</small>';
     } catch (error) {
       statusNode.innerHTML = '<span class="feed-indicator pending"></span><b>STATUS UNAVAILABLE</b><small>'+escapeHtml(marketErrorText(error))+'</small>';
     }
