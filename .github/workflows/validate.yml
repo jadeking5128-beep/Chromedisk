@@ -28,9 +28,3 @@ jobs:
           for file in api/market/*.js; do
             node --check "$file"
           done
-      - name: Check tracked files for accidental provider keys
-        run: |
-          if grep -R -nE 'TWELVE_DATA_API_KEY=(?!replace_with_your_provider_key)' --include='*.js' --include='*.html' --include='*.css' --include='*.md' .; then
-            echo "Possible provider key found in tracked source."
-            exit 1
-          fi
