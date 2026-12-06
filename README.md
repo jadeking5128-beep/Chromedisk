@@ -76,3 +76,12 @@ Use Node.js 20 or newer and run `npx vercel dev`. No market-data API key is requ
 - No brokerage connectivity, order execution, personalized advice or trade signals.
 - The early-access code is client-side demonstration logic, not secure authentication.
 - The Study Journal and watchlist are browser-local.
+
+
+## Runtime and API efficiency
+
+- Shared in-flight request coalescing prevents duplicate Yahoo chart fetches for the same URL within a warm serverless instance.
+- The in-memory provider cache uses bounded least-recently-used eviction and a 10-second upstream timeout.
+- Chart moving averages use rolling sums rather than repeatedly slicing and reducing candle windows.
+- Resize work is animation-frame coalesced; Lightweight Charts uses its own element-level ResizeObserver.
+- JavaScript bundles are deferred so HTML parsing can complete before app code executes; the chart library is loaded before chart modules.
