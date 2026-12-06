@@ -446,6 +446,7 @@
     const lineData = period => rows.map((x,i) => ({ time: Math.floor(Number(x.timestamp)), value: i >= period - 1 ? rows.slice(i-period+1,i+1).reduce((sum,row)=>sum+row.close,0)/period : null })).filter(x => x.value !== null);
     view.sma20.setData(show20 ? lineData(20) : []);
     view.sma50.setData(show50 ? lineData(50) : []);
+    window.dispatchEvent(new CustomEvent("chromedisk:chart-updated", { detail: { key, interval: state.interval } }));
     return true;
   }
   function drawChart(state) {
@@ -612,6 +613,10 @@
       tick();
     }, currentDelay);
   }
+  window.ChromediskChartAPI = {
+    get: key => { const state = cards.get(key), view = tvCharts.get(key); return state && view ? { key, state, view } : null; },
+    active: () => { for (const [key, state] of cards) { const view = tvCharts.get(key); if (state.node.isConnected && view) return { key, state, view }; } return null; }
+  };
   function mount() {
     const root = $("#viewRoot");
     if (!root || !$("#app") || $("#app").hidden) return;
