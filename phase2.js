@@ -368,7 +368,60 @@
     }
     return out;
   }
+  function drawTradingViewChart(state) {
+    const host = $(".cd-tv-chart", state.node), lib = window.LightweightCharts;
+    if (!host || !lib) return false;
+    const rows = state.candles.filter(x => Number.isFinite(Number(x.timestamp)) && [x.open,x.high,x.low,x.close].every(Number.isFinite));
+    if (!rows.length) return false;
+    const key = keyOf(state.item);
+    let view = tvCharts.get(key);
+    if (!view) {
+      const chart = lib.createChart(host, {
+        width: Math.max(320, host.clientWidth || 640), height: host.clientHeight || 460,
+        layout: { background: { type: lib.ColorType.Solid, color: "#050505" }, textColor: "#888", fontFamily: "DM Mono, monospace", fontSize: 10 },
+        grid: { vertLines: { color: "#1c1c1c" }, horzLines: { color: "#1c1c1c" } },
+        crosshair: { mode: lib.CrosshairMode.Normal, vertLine: { color: "#aaa", width: 1, style: lib.LineStyle.Dashed }, horzLine: { color: "#aaa", width: 1, style: lib.LineStyle.Dashed } },
+        rightPriceScale: { borderColor: "#333", scaleMargins: { top: 0.08, bottom: 0.2 } },
+        timeScale: { borderColor: "#333", timeVisible: true, secondsVisible: false, rightOffset: 5, barSpacing: 8 },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+        handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true }
+      });
+      const candle = chart.addSeries(lib.CandlestickSeries, { upColor: "#f2f2f2", downColor: "#686868", borderUpColor: "#f2f2f2", borderDownColor: "#686868", wickUpColor: "#e8e8e8", wickDownColor: "#777", priceLineVisible: true, lastValueVisible: true });
+      const volume = chart.addSeries(lib.HistogramSeries, { priceScaleId: "volume", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false });
+      chart.priceScale("volume").applyOptions({ scaleMargins: { top: 0.84, bottom: 0 }, visible: false });
+      const sma20 = chart.addSeries(lib.LineSeries, { color: "#f4f4f4", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      const sma50 = chart.addSeries(lib.LineSeries, { color: "#888888", lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      const tooltip = $(".cd-chart-tooltip", state.node);
+      chart.subscribeCrosshairMove(param => {
+        if (!tooltip) return;
+        const bar = param && param.seriesData ? param.seriesData.get(candle) : null;
+        if (!bar || !param.time) { tooltip.hidden = true; return; }
+        const time = typeof param.time === "number" ? new Date(param.time * 1000).toISOString().slice(0, 16).replace("T", " ") : String(param.time);
+        const vol = param.seriesData.get(volume);
+        tooltip.hidden = false;
+        tooltip.textContent = time + " UTC  O " + number(bar.open, 6) + " H " + number(bar.high, 6) + " L " + number(bar.low, 6) + " C " + number(bar.close, 6) + " V " + number(vol?.value, 0);
+      });
+      let observer = null;
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(entries => { const width = Math.floor(entries[0]?.contentRect?.width || host.clientWidth); if (width > 0) chart.applyOptions({ width }); });
+        observer.observe(host);
+      }
+      view = { chart, candle, volume, sma20, sma50, observer };
+      tvCharts.set(key, view);
+      chart.timeScale().fitContent();
+    }
+    const candles = rows.map(x => ({ time: Math.floor(Number(x.timestamp)), open: x.open, high: x.high, low: x.low, close: x.close }));
+    view.candle.setData(candles);
+    view.volume.setData(rows.map(x => ({ time: Math.floor(Number(x.timestamp)), value: Number(x.volume) || 0, color: x.close >= x.open ? "rgba(235,235,235,.28)" : "rgba(110,110,110,.35)" })));
+    const show20 = $('[data-sma="20"]', state.node)?.checked;
+    const show50 = $('[data-sma="50"]', state.node)?.checked;
+    const lineData = period => rows.map((x,i) => ({ time: Math.floor(Number(x.timestamp)), value: i >= period - 1 ? rows.slice(i-period+1,i+1).reduce((sum,row)=>sum+row.close,0)/period : null })).filter(x => x.value !== null);
+    view.sma20.setData(show20 ? lineData(20) : []);
+    view.sma50.setData(show50 ? lineData(50) : []);
+    return true;
+  }
   function drawChart(state) {
+    if (drawTradingViewChart(state)) return;
     const canvas = $(".cd-chart", state.node);
     if (!canvas || !state.candles.length) return;
     const rect = canvas.getBoundingClientRect();
