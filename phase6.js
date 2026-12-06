@@ -277,8 +277,12 @@
     let replay=replays.get(key);
     if(!replay||replay.interval!==interval){
       if(replay?.timer)clearInterval(replay.timer);
-      replay={cursor:rows.length,interval,timer:null};replays.set(key,replay);
-    }else if(replay.cursor>=rows.length)replay.cursor=rows.length;
+      replay={cursor:rows.length,total:rows.length,interval,timer:null};replays.set(key,replay);
+    }else{
+      const wasAtEnd=replay.cursor>=(replay.total??rows.length);
+      replay.cursor=wasAtEnd?rows.length:Math.max(1,Math.min(rows.length,replay.cursor));
+      replay.total=rows.length;
+    }
     const details=data.state.node.querySelector(".cd-advanced");
     if(details)updateReplayUI(key,details);
   }
@@ -412,8 +416,14 @@
       const key=event.detail?.key;if(!key)return;
       const data=get(key);if(!data)return;
       const card=data.state.node;ensure(card);syncReplay(key);
-      const type=card.querySelector("[data-chart-type]")?.value||"candles";
-      applyChartType(key,type);updateOverlays(key);updateOscillators(key);renderDrawings(key);checkAlerts(key);
+      const details=card.querySelector(".cd-advanced");
+      const replay=replays.get(key);
+      if(replay&&replay.cursor<rowsFor(key).length)renderReplay(key,details);
+      else{
+        const type=card.querySelector("[data-chart-type]")?.value||"candles";
+        applyChartType(key,type);updateOverlays(key);updateOscillators(key);renderDrawings(key);updateReplayUI(key,details);
+      }
+      checkAlerts(key);
     });
     window.addEventListener("resize",()=>{const item=active();if(item)updateOscillators(item.key);});
   }
