@@ -6,8 +6,8 @@ The project is designed for an international audience. It is not tied to one cou
 
 ## Current experience
 
-- **Market X-Ray** — a synthetic global overview with fictional index and asset series.
-- **Structure Lab** — generated candlestick charts with toggleable study annotations.
+- **Market X-Ray** — a synthetic global overview with fictional index and asset series, plus a browser-local watchlist.
+- **Structure Lab** — generated candlestick charts with toggleable study annotations and a save-to-journal action.
 - **Liquidity Board** — chart-based reference concepts grouped by structure, session and imbalance.
 - **Global Sessions** — local clocks for New York, London, Tokyo and Sydney, with simplified reference windows.
 - **Study Journal** — private notes saved in the current browser using local storage.
