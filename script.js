@@ -213,9 +213,8 @@
   function renderWatchlist(){
     const box=$("#watchlistSummary");if(!box)return;
     const list=getWatchlist();
-    box.innerHTML='<div class="watchlist-head"><span>YOUR WATCHLIST</span><b>'+String(list.length).padStart(2,"0")+' SAVED</b></div>'+(list.length?list.map(name=>'<span class="watch-chip">'+escapeHtml(name)+' <button data-remove-watch="'+escapeHtml(name)+'" aria-label="Remove item">×</button></span>').join(""):'<p class="watchlist-empty">No saved series yet. Use the star controls in the table to build a local watchlist.</p>');
+    box.innerHTML='<div class="watchlist-head"><span>YOUR WATCHLIST</span><b>'+String(list.length).padStart(2,"0")+' SAVED</b></div>'+(list.length?list.map(name=>'<span class="watch-chip">'+escapeHtml(name)+' <button data-remove-watch="'+escapeHtml(name)+'" aria-label="Remove item">×</button></span>').join(""):'<p class="watchlist-empty">No saved instruments yet. Use “SAVE TO WATCHLIST” on a quote to add one.</p>');
     Array.from(document.querySelectorAll("[data-watch]")).forEach(b=>{const saved=list.includes(b.dataset.watch);b.textContent=saved?"★":"☆";b.classList.toggle("saved",saved)});
-    Array.from(document.querySelectorAll("[data-remove-watch]")).forEach(b=>b.addEventListener("click",()=>{localStorage.setItem(watchKey,JSON.stringify(getWatchlist().filter(x=>x!==b.dataset.removeWatch)));renderWatchlist()}));
   }
   function renderStructure(){
     $("#viewRoot").innerHTML=pageHead("02 / HISTORICAL DATA","Structure Lab.","Phase 1 data validation: request real OHLCV history for a selected instrument. Interactive chart rendering and technical overlays are scheduled for Phase 2.")+
@@ -301,7 +300,7 @@
   function stopReplay(){if(replayTimer){clearInterval(replayTimer);replayTimer=null}}
   function bindGo(){$$("[data-go]").forEach(b=>b.addEventListener("click",()=>render(b.dataset.go)))}
 
-  const searchItems=[["Market X-Ray","overview","Overview of the synthetic global market"],["Structure Lab","structure","Candles, BOS, CHoCH and order blocks"],["Liquidity Board","liquidity","Liquidity concepts and visual references"],["Global Sessions","sessions","World clocks and reference windows"],["Study Journal","journal","Personal research notes"],["Learning Centre","academy","Market structure glossary and lessons"],["Replay Lab","replay","Step through simulated chart examples"],...concepts.map(c=>[c.title,"academy",c.desc])];
+  const searchItems=[["Market X-Ray","overview","Provider-sourced instrument quotes and historical OHLCV"],["Structure Lab","structure","Candles, BOS, CHoCH and order blocks"],["Liquidity Board","liquidity","Liquidity concepts and visual references"],["Global Sessions","sessions","World clocks and reference windows"],["Study Journal","journal","Personal research notes"],["Learning Centre","academy","Market structure glossary and lessons"],["Replay Lab","replay","Step through simulated chart examples"],...concepts.map(c=>[c.title,"academy",c.desc])];
   function openSearch(){const m=$("#searchModal");m.classList.add("open");m.setAttribute("aria-hidden","false");$("#globalSearch").value="";renderSearch("");setTimeout(()=>$("#globalSearch").focus(),80)}
   function closeSearch(){const m=$("#searchModal");m.classList.remove("open");m.setAttribute("aria-hidden","true")}
   $("#searchOpen").addEventListener("click",openSearch);$("[data-close-search]").addEventListener("click",closeSearch);
