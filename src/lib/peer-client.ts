@@ -1,5 +1,5 @@
 import type { EncryptedPacket, PublicPreKeyBundle } from './secure-session'
-type Message={type:string;from?:string;targetId?:string;bundle?:PublicPreKeyBundle;sdp?:string;candidate?:RTCIceCandidateInit;code?:string;message?:string}
+type Message={type:string;from?:string;targetId?:string;bundle?:PublicPreKeyBundle;packet?:EncryptedPacket;sdp?:string;candidate?:RTCIceCandidateInit;code?:string;message?:string}
 type Hooks={onEvent:(m:Message)=>void;onData:(p:EncryptedPacket)=>void;onState:(s:string)=>void}
 export class PeerClient{
  private socket:WebSocket|null=null;private pc:RTCPeerConnection|null=null;private channel:RTCDataChannel|null=null;private remoteId='';private bundle:PublicPreKeyBundle|null=null;private hooks:Hooks;private queuedIce:RTCIceCandidateInit[]=[];
@@ -19,7 +19,7 @@ export class PeerClient{
   if(m.type==='offer'&&m.sdp){await this.ensurePeer(false);await this.pc!.setRemoteDescription({type:'offer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc!.addIceCandidate(c);const a=await this.pc!.createAnswer();await this.pc!.setLocalDescription(a);this.sendSignal('answer',{targetId:m.from,sdp:a.sdp})}
   else if(m.type==='answer'&&m.sdp&&this.pc){await this.pc.setRemoteDescription({type:'answer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc.addIceCandidate(c)}
   else if(m.type==='ice-candidate'&&m.candidate){if(this.pc?.remoteDescription)await this.pc.addIceCandidate(m.candidate);else this.queuedIce.push(m.candidate)}
-  else if(m.type==='encrypted-packet'&&m.packet){this.hooks.onData(m.packet as EncryptedPacket)}
+  else if(m.type==='encrypted-packet'&&m.packet){this.hooks.onData(m.packet)}
   else if(m.type==='key-bundle'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
   else if(m.type==='connect'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
   else if(m.type==='error'||m.type==='reject'){this.hooks.onEvent(m)}
