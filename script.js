@@ -2,7 +2,7 @@
   "use strict";
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
-  const RELEASE_AT = Date.UTC(2026, 11, 26, 0, 0, 0);
+  const RELEASE_AT = Date.UTC(2026, 11, 27, 0, 0, 0);
   const COUNTDOWN_START = Date.UTC(2026, 11, 6, 0, 0, 0);
   const accessCode = "0011";
   const storeKey = "chromedisk-study-journal-v1";
