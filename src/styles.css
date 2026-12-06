@@ -116,3 +116,24 @@ button:focus-visible,input:focus-visible{outline:1px solid #f5f5f5;outline-offse
 @media(max-width:650px){.shell{display:flex;flex-direction:column;padding:0 18px;min-height:100vh}.topbar{height:62px;flex:0 0 auto}.top-meta{font-size:8px;gap:7px}.hero{padding:42px 0 28px;border-right:0;border-bottom:1px solid var(--line);min-height:0}.hero:after{width:190px;height:190px;left:auto;right:-85px;bottom:-75px}.hero h1{font-size:clamp(50px,14vw,72px);margin:22px 0 15px}.hero-copy{font-size:12px}.hero-status{margin-top:22px;padding-top:0;font-size:8px}.workspace{padding:22px 0 24px}.panel-tabs{display:flex;width:100%;margin-bottom:22px;gap:2px}.tab{flex:1;justify-content:center;padding:11px 7px;font-size:8px;gap:6px}.panel-heading h2{font-size:24px}.id-card{padding:16px}.id-card-top{font-size:8px;align-items:flex-start}.id-state{font-size:8px}.satellite-id{font-size:clamp(22px,7vw,32px);padding:27px 0 23px;letter-spacing:.055em}.id-card-bottom{align-items:flex-start;flex-direction:column;font-size:9px}.copy-button{align-self:flex-start}.action-row{align-items:stretch;flex-direction:column}.action-row button{width:100%}.signal-runtime{align-items:flex-start;flex-direction:column;padding:13px}.signal-runtime-copy small{font-size:8px}.chat-panel{margin:0 0 24px}.chat-head{padding:15px;align-items:flex-start}.chat-head h2{font-size:12px}.chat-head .state-mark{font-size:7px;padding:6px}.verify-peer{padding:11px 13px;font-size:9px}.chat-messages{height:clamp(230px,42vh,390px);padding:13px}.message{max-width:88%}.chat-compose{padding:9px}.chat-compose input{padding:12px;font-size:12px}.chat-panel>.micro-note{padding:0 12px 13px;font-size:9px}.architecture{padding:23px 0}.architecture-title{font-size:8px}.footer{min-height:0;padding:15px 0 18px;align-items:flex-start;flex-direction:column;gap:8px;font-size:8px}.footer-version{display:none}.status-item strong{font-size:9px}.status-item small{font-size:8px}}
 @media(max-width:370px){.shell{padding:0 13px}.brand{font-size:10px}.top-meta{font-size:7px}.tab{font-size:7px}.tab svg{width:12px}.temporary-tag{font-size:8px}.satellite-id{font-size:21px}.chat-head{flex-direction:column}.chat-head .state-mark{align-self:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+.session-guide-backdrop{position:fixed;inset:0;z-index:50;background:#000d;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);display:grid;place-items:center;padding:22px;animation:guideFade .2s ease both}
+.session-guide{width:min(520px,100%);max-height:min(90vh,780px);overflow:auto;background:#090909;border:1px solid #444;padding:clamp(22px,4vw,34px);box-shadow:0 28px 100px #000;animation:guideRise .28s cubic-bezier(.2,.8,.2,1) both}
+.session-guide-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.session-guide-symbol{width:42px;height:42px;border:1px solid #555;display:grid;place-items:center;margin:28px 0 18px;color:#f5f5f5}
+.session-guide h2{font-size:clamp(27px,5vw,36px);line-height:1.05;letter-spacing:-.065em;font-weight:500;margin:0;max-width:390px}
+.session-guide-copy{font-size:12px;line-height:1.75;color:#999;margin:14px 0 23px;max-width:410px}
+.session-guide-steps{list-style:none;padding:0;margin:0;border-top:1px solid #292929}
+.session-guide-steps li{display:flex;gap:16px;padding:15px 0;border-bottom:1px solid #292929}
+.session-guide-steps li>span{font:10px var(--mono);color:#777;padding-top:2px}
+.session-guide-steps li>div{display:flex;flex-direction:column;gap:5px}
+.session-guide-steps strong{font-size:12px;font-weight:500;color:#eee}
+.session-guide-steps small{font-size:10px;line-height:1.6;color:#888}
+.session-guide-warning{display:flex;align-items:flex-start;gap:10px;margin:19px 0;padding:13px;background:#101010;border:1px solid #303030;color:#aaa;font:10px/1.7 var(--mono)}
+.session-guide-warning svg{flex:0 0 auto;margin-top:1px;color:#ddd}
+.session-guide-close{width:100%;min-height:47px}
+.session-guide-foot{font:9px/1.6 var(--mono);color:#666;text-align:center;margin:13px 0 0}
+@keyframes guideFade{from{opacity:0}to{opacity:1}}
+@keyframes guideRise{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:500px){.session-guide-backdrop{padding:12px}.session-guide{padding:21px 18px;max-height:94vh}.session-guide-symbol{margin:22px 0 15px}.session-guide h2{font-size:29px}.session-guide-copy{font-size:11px}.session-guide-warning{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.session-guide-backdrop,.session-guide{animation:none}}
