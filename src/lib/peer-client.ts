@@ -19,6 +19,7 @@ export class PeerClient{
  joinGroup(roomId:string){this.sendSignal('group-join',{roomId})}
  leaveGroup(roomId:string){this.sendSignal('group-leave',{roomId})}
  sendGroupPacket(roomId:string,targetId:string,packet:EncryptedPacket){this.sendSignal('group-packet',{roomId,targetId,packet})}
+ sendGroupBundle(roomId:string,targetId:string,bundle:PublicPreKeyBundle){this.sendSignal('group-key-bundle',{roomId,targetId,bundle})}
  private async handle(m:Message){
   if(m.type==='offer'&&m.sdp){await this.ensurePeer(false);await this.pc!.setRemoteDescription({type:'offer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc!.addIceCandidate(c);const a=await this.pc!.createAnswer();await this.pc!.setLocalDescription(a);this.sendSignal('answer',{targetId:m.from,sdp:a.sdp})}
   else if(m.type==='answer'&&m.sdp&&this.pc){await this.pc.setRemoteDescription({type:'answer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc.addIceCandidate(c)}
