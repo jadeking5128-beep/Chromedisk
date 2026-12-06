@@ -13,16 +13,16 @@ export default function App(){
  const [notice,setNotice]=useState<Notice>(null),[activePanel,setActivePanel]=useState<'identity'|'connect'>('identity'),[copied,setCopied]=useState(false)
  const [networkState,setNetworkState]=useState('OFFLINE'),[online,setOnline]=useState(false),[pending,setPending]=useState(false),[secureReady,setSecureReady]=useState(false),[peerVerified,setPeerVerified]=useState(false),[peerAccepted,setPeerAccepted]=useState(false)
  const [messages,setMessages]=useState<ChatMessage[]>([]),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false)
- const secureRef=useRef<SecureSession|null>(null),peerRef=useRef<PeerClient|null>(null),scrollRef=useRef<HTMLDivElement|null>(null),outgoingRef=useRef(false)
+ const secureRef=useRef<SecureSession|null>(null),peerRef=useRef<PeerClient|null>(null),scrollRef=useRef<HTMLDivElement|null>(null),outgoingRef=useRef(false),closingRef=useRef(false)
  const normalizedPeer=useMemo(()=>peerId.toUpperCase().trim(),[peerId]),connected=peerAccepted
  useEffect(()=>{secureRef.current=new SecureSession();return()=>{peerRef.current?.close();secureRef.current?.close()}},[])
  useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:'smooth'})},[messages])
  async function goOnline(){
-  if(online||busy)return;setBusy(true)
+  if(online||busy)return;closingRef.current=false;setBusy(true)
   try{
    const secure=secureRef.current!,bundle:PublicPreKeyBundle=await secure.initialize(satelliteId)
    const peer=new PeerClient({
-    onState:s=>{setNetworkState(s);if(s==='PEER ACCEPTED'||s==='PEER CONNECTED')setPeerAccepted(true);if(s==='PEER DISCONNECTED'||s==='DISCONNECTED'){setSecureReady(false);setPeerVerified(false)};if(s==='SIGNALING DISCONNECTED'){setPeerAccepted(false);setOnline(false);setSecureReady(false);secure.close();secureRef.current=new SecureSession();setNotice({kind:'error',text:'Signaling connection closed. Reactivate your temporary address to reconnect.'})}},
+    onState:s=>{setNetworkState(s);if(s==='PEER ACCEPTED'||s==='PEER CONNECTED')setPeerAccepted(true);if(s==='SIGNALING DISCONNECTED'&&!closingRef.current){setPeerAccepted(false);setOnline(false);setSecureReady(false);setPeerVerified(false);secure.close();secureRef.current=new SecureSession();setNotice({kind:'error',text:'Signaling connection closed. Reactivate your temporary address to reconnect.'})}},
     onData:p=>{try{const text=secure.decrypt(p);setSecureReady(true);setMessages(prev=>[...prev,{id:Date.now()+Math.random(),mine:false,text,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}])}catch{setNotice({kind:'error',text:'Incoming packet could not be decrypted and was discarded.'})}},
     onEvent:m=>{
      if(m.type==='key-bundle'&&m.from&&m.bundle){try{if(outgoingRef.current){secure.establish(m.from,m.bundle);setSecureReady(true);setPeerAccepted(true)}else{secure.setRemoteIdentity(m.from,m.bundle.identityKey,m.bundle.deviceId)}setRemoteId(m.from);setPeerVerified(false)}catch(e){setNotice({kind:'error',text:e instanceof Error?e.message:'Signal session setup failed.'})}}
@@ -44,7 +44,7 @@ export default function App(){
  }
  async function acceptPeer(){try{setPending(false);await peerRef.current?.accept();setNotice({kind:'ok',text:'Connection offer sent. Waiting for the first encrypted message to establish the receiving session.'})}catch(e){setPending(true);setNotice({kind:'error',text:e instanceof Error?e.message:'Could not accept connection.'})}}
  function sendMessage(){const text=draft.trim();if(!text)return;if(!connected||!secureReady||!peerVerified||!peerRef.current){setNotice({kind:'error',text:'Signal session and peer identity verification must be ready.'});return}try{peerRef.current.send(secureRef.current!.encrypt(text));setMessages(p=>[...p,{id:Date.now()+Math.random(),mine:true,text,time:new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}]);setDraft('')}catch(e){setNotice({kind:'error',text:e instanceof Error?e.message:'Message encryption or delivery failed.'})}}
- function endSession(){peerRef.current?.close();peerRef.current=null;secureRef.current?.close();secureRef.current=new SecureSession();outgoingRef.current=false;setOnline(false);setRemoteId('');setPeerId('');setPending(false);setSecureReady(false);setPeerVerified(false);setPeerAccepted(false);setMessages([]);setNetworkState('OFFLINE');setNotice({kind:'ok',text:'Session ended. In-memory cryptographic state cleared.'})}
+ function endSession(){closingRef.current=true;peerRef.current?.close();peerRef.current=null;secureRef.current?.close();secureRef.current=new SecureSession();outgoingRef.current=false;setOnline(false);setRemoteId('');setPeerId('');setPending(false);setSecureReady(false);setPeerVerified(false);setPeerAccepted(false);setMessages([]);setNetworkState('OFFLINE');setNotice({kind:'ok',text:'Session ended. In-memory cryptographic state cleared.'})}
  async function copyId(){try{await navigator.clipboard.writeText(satelliteId);setCopied(true);setNotice({kind:'ok',text:'Satellite ID copied.'});window.setTimeout(()=>setCopied(false),1600)}catch{setNotice({kind:'error',text:'Clipboard access unavailable.'})}}
  function rotateId(){if(online){setNotice({kind:'error',text:'End the online session before rotating your ID.'});return}setSatelliteId(createSatelliteId())}
  return <main className="shell">
