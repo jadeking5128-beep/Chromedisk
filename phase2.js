@@ -130,7 +130,8 @@
       '<div class="cd-workspace-foot"><span>DATA SOURCE: TWELVE DATA · SERVER-SIDE API</span><span>NO GENERATED PRICES · ENTITLEMENTS VARY BY EXCHANGE</span></div>';
     selected.forEach((item, index) => {
       const key = keyOf(item);
-      const encodedKey = encodeURIComponent(key);\n      const node = Array.from(root.querySelectorAll("[data-card]")).find(element => element.dataset.card === encodedKey);
+      const encodedKey = encodeURIComponent(key);
+      const node = Array.from(root.querySelectorAll("[data-card]")).find(element => element.dataset.card === encodedKey);
       if (!node) return;
       cards.set(key, { item, node, candles: [], quote: null, hover: null, request: 0 });
       loadCard(key, true);
