@@ -65,6 +65,12 @@ The curated symbol universe is a starting coverage set, not a complete directory
 
 Market X-Ray, Structure Lab, Global Markets, Liquidity Board, Global Sessions, Study Journal, Learning Centre and Replay Lab. Replay Lab scenarios are synthetic educational examples and are kept separate from provider-sourced data. Chart-based liquidity concepts are not actual order-book depth.
 
+## Quality checks
+
+Run the built-in Node.js test suite with `node --test tests/*.test.js`. The tests cover symbol normalization, provider candle validation, UTC 4-hour aggregation and crypto-pair recognition. GitHub Actions also checks JavaScript syntax for the frontend, API handlers and shared modules.
+
+The public-feed status endpoint only reports configured source routes; it does not prove that a particular instrument is currently available or real-time. Each symbol and interval must be verified from its own provider response. The release countdown targets 26 December 2026 (UTC).
+
 ## Run locally
 
 Use Node.js 20 or newer and run `npx vercel dev`. No market-data API key is required.
