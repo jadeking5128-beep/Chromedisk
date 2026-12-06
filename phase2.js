@@ -333,7 +333,7 @@
       const quoteError = (includeQuote || !state.quote) && values[1]?.status === "rejected" ? values[1].reason : null;
       renderQuote(state);
       const info = $("[data-chart-info]", state.node);
-      if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · " + (candleData.provider || "PUBLIC FEED") + " · AUTO-REFRESH ENABLED";
+      if (info) { const rejected = Number(candleData.quality?.rejectedRows) || 0; info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · " + (candleData.provider || "PUBLIC FEED") + (rejected ? " · " + rejected + " INVALID ROWS EXCLUDED" : "") + " · AUTO-REFRESH ENABLED"; }
       const source = $("[data-source]", state.node);
       if (source) source.textContent = candleData.provider || "PROVIDER";
       drawChart(state);
