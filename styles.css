@@ -149,3 +149,34 @@
 @media(prefers-reduced-motion:reduce){
   .cd-market-card,.cd-chart,.cd-chart-loading,.cd-chart-loading span,.cd-price,.cd-change,[data-asof],[data-market-state],[data-volume],.cd-frames button,.cd-card-actions button,.cd-search-form input,.cd-search-form button,.cd-search-result,.cd-search-results,.cd-search-message{transition:none!important}
 }
+
+/* Single-chart terminal workspace */
+.cd-watchlist-strip{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:11px 0 16px;margin-bottom:13px;border-bottom:1px solid #252525}
+.cd-watchlist-strip>span{font:7px var(--mono);letter-spacing:.12em;color:#777;margin-right:5px}
+.cd-watchlist-strip button{display:flex;align-items:center;gap:8px;background:#080808;border:1px solid #303030;color:#aaa;padding:8px 10px;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.cd-watchlist-strip button b{font:9px var(--mono);font-weight:400}
+.cd-watchlist-strip button small{font:6px var(--mono);color:#666}
+.cd-watchlist-strip button:hover,.cd-watchlist-strip button.selected{background:#eee;border-color:#eee;color:#000}
+.cd-watchlist-strip button.selected small,.cd-watchlist-strip button:hover small{color:#555}
+.cd-market-grid.single{display:block}
+.cd-market-grid.single .cd-market-card{width:100%;padding:20px 22px}
+.cd-market-grid.single .cd-card-top h3{font-size:25px}
+.cd-market-grid.single .cd-price{font-size:clamp(28px,4vw,42px)}
+.cd-market-grid.single .cd-chart-wrap{margin-top:14px;background:#050505;border-top:1px solid #242424;border-bottom:1px solid #242424}
+.cd-market-grid.single .cd-chart{height:460px;cursor:crosshair;touch-action:pan-y}
+.cd-market-grid.single .cd-chart-controls{padding:13px 0}
+.cd-market-grid.single .cd-frames button{padding:9px 12px;font-size:8px}
+.cd-market-grid.single .cd-chart-legend{padding:10px 0}
+.cd-market-grid.single .cd-chart-foot{font-size:7px}
+.cd-market-grid.single .cd-chart-tooltip{top:10px;left:12px;right:auto;max-width:calc(100% - 24px);font-size:8px}
+.cd-market-grid.single .cd-card-error{font-size:9px}
+.cd-market-grid.single .cd-chart-loading{z-index:2}
+@media(max-width:700px){
+ .cd-market-grid.single .cd-market-card{padding:13px}
+ .cd-market-grid.single .cd-chart{height:360px}
+ .cd-watchlist-strip{flex-wrap:nowrap;overflow-x:auto;align-items:stretch}
+ .cd-watchlist-strip>span{align-self:center;flex:0 0 auto}
+ .cd-watchlist-strip button{flex:0 0 auto}
+ .cd-market-grid.single .cd-frames{max-width:100%;overflow-x:auto}
+ .cd-market-grid.single .cd-frames button{padding:8px 9px}
+}
