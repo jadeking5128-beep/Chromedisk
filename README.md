@@ -1,99 +1,55 @@
 # Chromedisk
 
-**Chromedisk** is a monochrome, browser-based educational workspace for researching global markets, price structure and liquidity concepts.
+**Chromedisk** is a monochrome, browser-based educational workspace for researching global markets, price structure and liquidity concepts. The website keeps its own visual identity: pure black/white surfaces, chrome-inspired details, restrained motion and a multi-market workspace.
 
-The product separates provider-sourced market data from educational examples. It does not execute trades, connect brokerage accounts or provide personalized investment recommendations.
+## Public market-data architecture
 
-## Phase 1 — Real Data Foundation
+Chromedisk uses a provider-adapter architecture inspired by OpenTerminal. OpenTerminal is a reference for provider isolation, normalized responses, caching and fallback handling; its dashboard UI and application stack are not imported.
 
-Phase 1 adds a server-side Twelve Data adapter and a normalized market-data contract.
+- **Primary source:** Yahoo Finance public chart and symbol-search endpoints.
+- **Historical fallback:** Stooq CSV for daily, weekly and monthly candles when the primary chart source fails.
+- **No API key:** these public endpoints do not require a Twelve Data key.
+- **Normalized contract:** symbol search, quotes and OHLCV candles are normalized by Chromedisk server functions.
+- **Caching:** short-lived in-memory cache plus Vercel CDN cache headers.
+- **Failure handling:** explicit source errors; no synthetic market prices are substituted.
 
-- **Instrument search** — provider-backed symbol and company search, including exchange, country and provider-plan access metadata.
-- **Quotes** — normalized latest quote fields, market-state metadata where supplied, and retrieval timestamps.
-- **Historical OHLCV** — normalized Unix timestamps, open, high, low, close and volume records, with exchange-aware requests.
-- **Server-side credentials** — the provider key is read only by Vercel Functions and is never exposed to browser JavaScript.
-- **Caching** — short-lived in-memory response caching plus Vercel CDN cache headers.
-- **Validation** — allow-listed intervals, symbol validation, bounded history requests and OHLC sanity checks.
-- **Failure handling** — explicit provider-not-configured, rate-limit, invalid-symbol and upstream-error responses. Missing data is never replaced with generated prices.
+### Source limitations
 
-### Configure the provider
+These are public, unofficial market-data endpoints, not a guaranteed licensed real-time feed. Data can be delayed, incomplete, unavailable for some symbols or subject to provider terms. Stooq is used only as a historical fallback for supported intervals. The 4-hour interval is aggregated from hourly candles and is limited by the hourly history returned by the primary source. Exchange identifiers are descriptive search metadata; the provider-native ticker is used for quote/history requests.
 
-1. Create a Twelve Data API key in your provider account.
-2. In Vercel, open the Chromedisk project → **Settings → Environment Variables**.
-3. Add TWELVE_DATA_API_KEY and set its value to your key for Preview and Production.
-4. Redeploy the project so the server functions receive the new environment variable.
-
-For local development, copy .env.example to .env.local and add your key. Never commit the real key.
-
-### API routes
+## API routes
 
 | Route | Purpose |
 |---|---|
-| GET /api/market/status | Check whether the server has a configured provider key |
-| GET /api/market/search?q=AAPL | Search symbols and instruments |
-| GET /api/market/quote?symbol=AAPL | Retrieve a normalized quote |
-| GET /api/market/candles?symbol=AAPL&interval=1day&outputsize=100 | Retrieve historical OHLCV |
+| GET /api/market/status | Report active public providers; no secret required |
+| GET /api/market/search?q=AAPL | Search public instrument metadata |
+| GET /api/market/quote?symbol=AAPL | Retrieve the latest available quote snapshot |
+| GET /api/market/candles?symbol=AAPL&interval=1day&outputsize=100 | Retrieve normalized OHLCV |
 
-Supported intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month.
+Supported intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month. Provider coverage and intraday history vary.
 
-The provider's coverage, real-time/delayed status, available history and API quotas depend on the instrument, exchange and subscription. Chromedisk reports the provider response and does not claim that every instrument is real-time. The app currently uses Twelve Data as its Phase 1 provider adapter; the adapter boundary is designed to allow additional providers later.
+## Multi-market workspace
 
-
-## Phase 2 — Interactive Multi-Market Charts
-
-Phase 2 adds a multi-instrument chart workspace on top of the Phase 1 Twelve Data adapter.
-
-- **Parallel market grid** — keep up to eight provider-searched instruments visible at once. The default grid opens with Apple, Microsoft and NVIDIA; remove or add instruments without leaving the workspace.
-- **Per-instrument quotes** — each card requests its own quote and shows provider timestamp, reported market state and volume.
-- **Interactive candlesticks** — charts are rendered from normalized provider OHLCV candles, with a pointer crosshair and an OHLCV inspection tooltip.
-- **Independent timeframes** — each market card can switch between 1-hour, 4-hour, daily and weekly candles without changing the other cards.
-- **Volume and moving averages** — volume bars are derived from the candle response; SMA 20 and SMA 50 are calculated from the returned close series.
-- **Refresh controls** — refresh one instrument or the complete grid. Quotes refresh automatically every 90 seconds; candle history refreshes on timeframe changes or manual refresh.
-- **Local grid persistence** — the selected instruments are saved in this browser only. No account sync or server-side watchlist is implied.
-- **Responsive layout** — the grid collapses to one column on narrower screens.
-
-All chart values originate from Twelve Data responses. Missing or rejected provider data is shown as an error; the chart never fills gaps with synthetic prices. Moving averages are descriptive calculations over the displayed historical closes, not forecasts or trading signals. Exchange coverage, delays, request quotas and real-time entitlements remain subject to the Twelve Data plan.
-
-### Vercel key-status clarification
-
-The app checks `TWELVE_DATA_API_KEY` inside the deployed server function at `/api/market/status`. A successful status response with `configured: true` confirms the variable is present in that deployment's runtime. The Vercel project settings can list the same variable separately for Production, Preview and Development; changing a value or environment target requires a new deployment for that environment. The key must remain a server-side Secret and must not use a public prefix.
+- Up to eight provider-searched instruments visible at once.
+- Independent quote requests and per-card timeframes.
+- Candlesticks and volume derived from returned OHLCV.
+- Crosshair and OHLCV inspection tooltip.
+- SMA 20 and SMA 50 calculated from returned closes.
+- Manual per-card and grid refresh; quotes refresh every 90 seconds.
+- Browser-local market grid persistence.
 
 ## Current experience
 
-- **Market X-Ray** — instrument search, quote snapshot and recent historical OHLCV.
-- **Structure Lab** — normalized historical OHLCV inspection. Interactive chart rendering is Phase 2.
-- **Liquidity Board** — educational chart-reference concepts; not actual order-book depth.
-- **Global Sessions** — world clocks and simplified reference windows.
-- **Study Journal** — notes stored locally in the current browser.
-- **Learning Centre** — market-structure definitions and short knowledge checks.
-- **Replay Lab** — generated educational scenarios, kept separate from provider-sourced market data.
-- **Early access** — local preview gate using the demonstration code configured in the front-end.
+Market X-Ray, Structure Lab, Liquidity Board, Global Sessions, Study Journal, Learning Centre and Replay Lab. Replay Lab scenarios are synthetic educational examples and are kept separate from provider-sourced data. Chart-based liquidity concepts are not actual order-book depth.
 
 ## Run locally
 
-Use Node.js 20 or newer so the Vercel Node functions and built-in fetch APIs are available.
+Use Node.js 20 or newer and run `npx vercel dev`. No market-data API key is required.
 
-    cp .env.example .env.local
-    # Add your TWELVE_DATA_API_KEY to .env.local
-    npx vercel dev
+## Data integrity and security
 
-The static HTML/CSS/JS frontend can still be previewed with a basic static server, but the /api/market/* endpoints require the Vercel Functions runtime.
-
-## Data integrity and security boundaries
-
-- No synthetic quote, candle or price value is used as a fallback for missing provider data.
-- The Replay Lab remains explicitly generated and educational.
-- Chart-defined liquidity concepts are not verified order-book liquidity.
-- Provider entitlements and exchange licensing determine what data may be displayed and whether it is real-time or delayed.
+- No synthetic quote or candle fallback.
+- Public market feeds are labelled as source-dependent and may be delayed.
+- No brokerage connectivity, order execution, personalized advice or trade signals.
 - The early-access code is client-side demonstration logic, not secure authentication.
-- The Study Journal and watchlist are browser-local and are not synced to a server.
-- No brokerage connectivity, order execution, personalized advice or trade signals are provided.
-
-## Technology
-
-- Semantic HTML, responsive CSS and vanilla JavaScript
-- Vercel Node.js Functions
-- Twelve Data REST API
-- Server-side API-key handling
-- Normalized JSON market-data responses
-- Short-lived server cache and CDN cache headers
+- The Study Journal and watchlist are browser-local.
