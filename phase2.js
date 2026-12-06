@@ -79,7 +79,8 @@
   async function verifyStatus() {
     try {
       const status = await api("/api/market/status");
-      statusSidebar(status.configured, status.configured ? "Public provider responding" : "Public provider unavailable");
+      const available = !!(status.configured || status.status === "public_feed" || status.provider);
+      statusSidebar(available, available ? "Public provider responding" : "Public provider unavailable");
       return status;
     } catch (error) {
       statusSidebar(false, "Status check unavailable");
@@ -88,12 +89,12 @@
   }
   function workspaceHead(structure) {
     return '<div class="cd-workspace-head"><div><div class="eyebrow">' +
-      (structure ? "02 / REAL CHART ENGINE" : "01 / MULTI-MARKET WORKSPACE") +
+      (structure ? "02 / REAL CHART ENGINE" : "01 / SINGLE-CHART TERMINAL") +
       '</div><h2>' + (structure ? "Structure Lab." : "Market workspace.") +
       '</h2><p>' + (structure
         ? "Inspect provider-sourced candles with independent timeframes, volume and moving averages."
         : "Inspect one instrument at a time in a full-width chart. Switch symbols from your watchlist or search the global catalogue.") +
-      '</p></div><div class="cd-workspace-actions"><span class="cd-feed-state" id="cdFeedState"><i></i> CHECKING PROVIDER</span><button class="cd-refresh-all" id="cdRefreshAll">↻ REFRESH ALL</button></div></div>';
+      '</p></div><div class="cd-workspace-actions"><span class="cd-feed-state" id="cdFeedState"><i></i> CHECKING PROVIDER</span><button class="cd-refresh-all" id="cdRefreshAll">↻ REFRESH CHART</button></div></div>';
   }
   function searchMarkup(id) {
     return '<section class="panel cd-search-panel"><form class="cd-search-form" id="' + id + '">' +
@@ -128,7 +129,7 @@
     root.innerHTML = workspaceHead(structure) +
       (structure ? searchMarkup("cdStructureSearch") : searchMarkup("cdMarketSearch")) +
       (structure ? "" : '<div class="cd-watchlist-strip"><span>WATCHLIST</span>' + markets.map(item => '<button type="button" data-select-market="' + esc(encodeURIComponent(keyOf(item))) + '" class="' + (keyOf(item) === activeMarketKey ? "selected" : "") + '"><b>' + esc(item.symbol) + '</b><small>' + esc(item.exchange || "PUBLIC") + '</small></button>').join("") + '</div>') +
-      '<div class="cd-market-grid ' + (structure ? "single" : "") + '" id="cdMarketGrid">' +
+      '<div class="cd-market-grid ' + "single" + '" id="cdMarketGrid">' +
       selected.map((item, index) => cardMarkup(item, index, structure)).join("") + '</div>' +
       '<div class="cd-workspace-foot"><span>DATA SOURCE: PUBLIC PROVIDERS · SERVER-SIDE API</span><span>NO GENERATED PRICES · COVERAGE VARIES BY INSTRUMENT</span></div>';
     selected.forEach((item, index) => {
@@ -177,8 +178,8 @@
     verifyStatus().then(status => {
       const state = $("#cdFeedState", root);
       if (state) {
-        state.classList.toggle("connected", !!status?.configured);
-        state.innerHTML = '<i></i> ' + (status?.configured ? "PUBLIC FEED AVAILABLE" : "PUBLIC FEED UNAVAILABLE");
+        state.classList.toggle("connected", !!(status?.configured || status?.status === "public_feed" || status?.provider));
+        state.innerHTML = '<i></i> ' + ((status?.configured || status?.status === "public_feed" || status?.provider) ? "PUBLIC FEED AVAILABLE" : "PUBLIC FEED UNAVAILABLE");
       }
     });
     if (!structure) startAutoRefresh();
@@ -495,7 +496,7 @@
       jobs.push(loadCard(key, true));
     }
     await Promise.allSettled(jobs);
-    showToast("MARKET GRID REFRESH COMPLETE");
+    showToast("CHART REFRESH COMPLETE");
   }
   function startAutoRefresh() {
     clearInterval(quoteTimer);
