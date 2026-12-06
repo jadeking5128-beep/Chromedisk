@@ -1,0 +1,36 @@
+name: Validate Chromedisk
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: JavaScript syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate frontend JavaScript
+        run: node --check script.js
+      - name: Validate API and shared modules
+        run: |
+          node --check lib/market-data.js
+          for file in api/market/*.js; do
+            node --check "$file"
+          done
+      - name: Check tracked files for accidental provider keys
+        run: |
+          if grep -R -nE 'TWELVE_DATA_API_KEY=(?!replace_with_your_provider_key)' --include='*.js' --include='*.html' --include='*.css' --include='*.md' .; then
+            echo "Possible provider key found in tracked source."
+            exit 1
+          fi
