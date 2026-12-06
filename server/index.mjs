@@ -204,7 +204,7 @@ wss.on('connection', (socket) => {
       if (message.type === 'group-create') {
         if (groupRooms.has(roomId)) { reject(socket, 'group_exists', 'That temporary group code is already in use.'); return }
         groupRooms.set(roomId, new Set([socket.satelliteId]))
-        send(socket, { type: 'group-created', roomId, members: [socket.satelliteId], maxMembers: roomLimit })
+        send(socket, { type: 'group-created', roomId, members: [socket.satelliteId], maxMembers: MAX_GROUP_MEMBERS })
         return
       }
       const members = groupRooms.get(roomId)
@@ -215,7 +215,7 @@ wss.on('connection', (socket) => {
         if (members.size >= roomLimit) { reject(socket, 'group_full', roomId === GLOBAL_ROOM_ID ? 'The public room is at capacity.' : 'Temporary groups are limited to eight online members.'); return }
         const existing = [...members]
         members.add(socket.satelliteId)
-        send(socket, { type: 'group-joined', roomId, members: [...members], maxMembers: MAX_GROUP_MEMBERS })
+        send(socket, { type: 'group-joined', roomId, members: [...members], maxMembers: roomLimit })
         for (const memberId of existing) send(onlinePeers.get(memberId), { type: 'group-member-joined', roomId, satelliteId: socket.satelliteId })
         return
       }
@@ -223,7 +223,7 @@ wss.on('connection', (socket) => {
       if (message.type === 'group-leave') {
         members.delete(socket.satelliteId)
         for (const memberId of members) send(onlinePeers.get(memberId), { type: 'group-member-left', roomId, satelliteId: socket.satelliteId })
-        if (members.size === 0) groupRooms.delete(roomId)
+        if (members.size === 0 && roomId !== GLOBAL_ROOM_ID) groupRooms.delete(roomId)
         send(socket, { type: 'group-left', roomId })
         return
       }
