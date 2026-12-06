@@ -14,7 +14,7 @@ export default function App(){
  const [networkState,setNetworkState]=useState('OFFLINE'),[online,setOnline]=useState(false),[pending,setPending]=useState(false),[secureReady,setSecureReady]=useState(false),[peerVerified,setPeerVerified]=useState(false)
  const [messages,setMessages]=useState<ChatMessage[]>([]),[draft,setDraft]=useState(''),[busy,setBusy]=useState(false)
  const secureRef=useRef<SecureSession|null>(null),peerRef=useRef<PeerClient|null>(null),scrollRef=useRef<HTMLDivElement|null>(null)
- const normalizedPeer=useMemo(()=>peerId.toUpperCase().trim(),[peerId]),connected=networkState==='PEER CONNECTED'
+ const normalizedPeer=useMemo(()=>peerId.toUpperCase().trim(),[peerId]),connected=networkState==='PEER CONNECTED'||networkState==='PEER ACCEPTED'
  useEffect(()=>{secureRef.current=new SecureSession();return()=>{peerRef.current?.close();secureRef.current?.close()}},[])
  useEffect(()=>{scrollRef.current?.scrollTo({top:scrollRef.current.scrollHeight,behavior:'smooth'})},[messages])
  async function goOnline(){
