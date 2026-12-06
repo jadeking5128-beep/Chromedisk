@@ -45,6 +45,7 @@ Supported candle intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1mont
 - Horizontal price levels and trendlines, saved locally by instrument and timeframe.
 - Local price alerts, checked while the chart workspace is open.
 - Global provider snapshot scanner, ranked by absolute percentage move.
+- Historical candle replay with step, play/pause, reset and live-end controls; indicators and volume follow the replay cursor without exposing later candles.
 - Educational EMA 9/21 long-only historical backtest using next-candle execution and a 0.05% fee per side assumption.
 
 Indicators, alerts, drawings and backtests use the candle history currently returned by the public data provider. They do not constitute trade recommendations or exchange-grade live data. Backtests exclude slippage, market impact, taxes and financing costs.
