@@ -450,6 +450,8 @@
           root.dataset.cdPhase2 = heading;
           mount();
         }
+      } else if ($(".cd-workspace-head", root)) {
+        return;
       } else {
         root.dataset.cdPhase2 = "";
         clearInterval(quoteTimer);
