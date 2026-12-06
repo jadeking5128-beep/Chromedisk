@@ -29,15 +29,25 @@ These are public, unofficial market-data endpoints, not a guaranteed licensed re
 
 Supported candle intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month. Provider coverage and intraday history vary.
 
-## Phase 2 — Multi-market chart workspace
+## Phase 2 — Market chart workspace
 
-- Up to eight provider-searched instruments visible at once.
-- Independent quote requests and per-card timeframes.
-- Candlesticks and volume derived from returned OHLCV.
-- Crosshair and OHLCV inspection tooltip.
-- SMA 20 and SMA 50 calculated from returned closes.
-- Manual per-card and grid refresh; quotes refresh every 90 seconds.
-- Browser-local market grid persistence.
+- Provider-searched watchlist with one focused chart at a time.
+- Independent instrument selection and nine supported timeframes.
+- Candlesticks, volume, crosshair, OHLCV inspection and SMA 20/50.
+- Automatic candle and quote refresh: 15 seconds for 1-minute, 30 seconds for 5-minute, and 60 seconds for longer intervals; the public provider may update less frequently.
+- Pause/resume updates, manual refresh and browser-local watchlist persistence.
+
+## Phase 6 — Advanced charting and quantitative research
+
+- Candlestick, Heikin-Ashi and line chart modes.
+- EMA 9/21/200, Bollinger Bands and session-reset VWAP overlays.
+- RSI 14, MACD 12/26/9 and ATR 14 analysis panels.
+- Horizontal price levels and trendlines, saved locally by instrument and timeframe.
+- Local price alerts, checked while the chart workspace is open.
+- Global provider snapshot scanner, ranked by absolute percentage move.
+- Educational EMA 9/21 long-only historical backtest using next-candle execution and a 0.05% fee per side assumption.
+
+Indicators, alerts, drawings and backtests use the candle history currently returned by the public data provider. They do not constitute trade recommendations or exchange-grade live data. Backtests exclude slippage, market impact, taxes and financing costs.
 
 ## Phase 3 — Global market infrastructure
 
