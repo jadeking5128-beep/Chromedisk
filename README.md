@@ -36,7 +36,7 @@ npm run build:signal
 npm run dev
 ```
 
-The WASM build script copies the generated module and binary into `public/signal/`. The browser currently expects `/signal/libsignal_wasm.js` to be present in the deployed frontend. The production Vercel build still needs a verified pipeline that builds and includes these assets.
+The WASM build script copies the generated module and binary into `public/signal/`. The browser loads the WASM module from `https://chromedisk-signaling.onrender.com/signal/libsignal_wasm.js`. GitHub Actions builds the pinned adapter and publishes the generated JS/WASM files to the `signal-wasm-runtime` GitHub Release; Render proxies those public assets with CORS headers. This avoids storing compiled binaries in the application repository.
 
 ## Signal adapter provenance and limitations
 
@@ -65,6 +65,6 @@ The WASM build script copies the generated module and binary into `public/signal
 | Signaling relay for pre-key bundles and WebRTC negotiation | Implemented; deployment active |
 | In-memory Signal pre-key generation and session setup | Implemented in source; build validation pending |
 | WebRTC DataChannel chat transport | Implemented in source; two-device verification pending |
-| WASM build and frontend asset delivery | CI build pipeline being repaired; production asset delivery not yet verified |
+| WASM build and frontend asset delivery | CI build + GitHub Release + Render proxy pipeline being validated |
 | Two-device encryption/decryption and lifecycle tests | Not yet completed |
 
