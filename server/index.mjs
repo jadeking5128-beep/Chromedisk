@@ -173,7 +173,13 @@ wss.on('connection', (socket) => {
     }
 
     const payload = { type: message.type, from: socket.satelliteId }
-    if (message.type === 'key-bundle') {\n      if (!message.bundle || typeof message.bundle !== 'object' || JSON.stringify(message.bundle).length > 12_000) {\n        reject(socket, 'invalid_bundle', 'Invalid pre-key bundle.');\n        return;\n      }\n      payload.bundle = message.bundle;\n    } else if (message.type === 'offer' || message.type === 'answer') {
+    if (message.type === 'key-bundle') {
+      if (!message.bundle || typeof message.bundle !== 'object' || JSON.stringify(message.bundle).length > 12_000) {
+        reject(socket, 'invalid_bundle', 'Invalid pre-key bundle.');
+        return;
+      }
+      payload.bundle = message.bundle;
+    } else if (message.type === 'offer' || message.type === 'answer') {
       if (typeof message.sdp !== 'string' || message.sdp.length > 12_000) {
         reject(socket, 'invalid_sdp', 'Invalid session description.')
         return
