@@ -7,6 +7,7 @@
   const drawingTools = new Map();
   const pendingTrend = new Map();
   const lastPrices = new Map();
+  let toastTimer = null;
   const safeRead = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (_) { return fallback; } };
   const safeWrite = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -64,7 +65,8 @@
   function lineSeries(view, name, options) {
     const lib = window.LightweightCharts;
     if (!lib || !view || !view.chart) return null;
-    const bucket = views.get(view.key) || {};
+    let bucket = views.get(view.key);
+    if (!bucket || bucket.chart !== view.chart) bucket = { chart: view.chart, priceLines: [], trendLines: [] };
     if (!bucket[name]) bucket[name] = view.chart.addSeries(lib.LineSeries, options);
     views.set(view.key, bucket);
     return bucket[name];
@@ -204,7 +206,8 @@
   }
   function drawingStorage(key, interval){return storageKey("drawings",key,interval);}
   function clearRenderedDrawings(key) {
-    const data=get(key);if(!data)return;const bucket=views.get(key)||{};
+    const data=get(key);if(!data)return;let bucket=views.get(key)||{};
+    if(bucket.chart!==data.view.chart)bucket={chart:data.view.chart,priceLines:[],trendLines:[]};
     (bucket.priceLines||[]).forEach(x=>{try{data.view.candle.removePriceLine(x)}catch(_){}});
     (bucket.trendLines||[]).forEach(x=>{try{data.view.chart.removeSeries(x)}catch(_){}});
     bucket.priceLines=[];bucket.trendLines=[];views.set(key,bucket);
@@ -274,7 +277,7 @@
     const alerts=safeRead(alertStorage(key),[]).filter(a=>a.id!==id);safeWrite(alertStorage(key),alerts);renderAlerts(key,details);
   }
   function notify(message) {
-    const toast=$("#toast");if(toast){toast.textContent=message;toast.classList.add("visible");setTimeout(()=>toast.classList.remove("visible"),3800);}
+    const toast=$("#toast");if(toast){toast.textContent=message;toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),2600);}
     if("Notification" in window&&Notification.permission==="granted")new Notification("Chromedisk price alert",{body:message});
   }
   function checkAlerts(key) {
