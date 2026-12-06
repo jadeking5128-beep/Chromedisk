@@ -38,6 +38,26 @@ Supported intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month.
 
 The provider's coverage, real-time/delayed status, available history and API quotas depend on the instrument, exchange and subscription. Chromedisk reports the provider response and does not claim that every instrument is real-time. The app currently uses Twelve Data as its Phase 1 provider adapter; the adapter boundary is designed to allow additional providers later.
 
+
+## Phase 2 — Interactive Multi-Market Charts
+
+Phase 2 adds a multi-instrument chart workspace on top of the Phase 1 Twelve Data adapter.
+
+- **Parallel market grid** — keep up to eight provider-searched instruments visible at once. The default grid opens with Apple, Microsoft and NVIDIA; remove or add instruments without leaving the workspace.
+- **Per-instrument quotes** — each card requests its own quote and shows provider timestamp, reported market state and volume.
+- **Interactive candlesticks** — charts are rendered from normalized provider OHLCV candles, with a pointer crosshair and an OHLCV inspection tooltip.
+- **Independent timeframes** — each market card can switch between 1-hour, 4-hour, daily and weekly candles without changing the other cards.
+- **Volume and moving averages** — volume bars are derived from the candle response; SMA 20 and SMA 50 are calculated from the returned close series.
+- **Refresh controls** — refresh one instrument or the complete grid. Quotes refresh automatically every 90 seconds; candle history refreshes on timeframe changes or manual refresh.
+- **Local grid persistence** — the selected instruments are saved in this browser only. No account sync or server-side watchlist is implied.
+- **Responsive layout** — the grid collapses to one column on narrower screens.
+
+All chart values originate from Twelve Data responses. Missing or rejected provider data is shown as an error; the chart never fills gaps with synthetic prices. Moving averages are descriptive calculations over the displayed historical closes, not forecasts or trading signals. Exchange coverage, delays, request quotas and real-time entitlements remain subject to the Twelve Data plan.
+
+### Vercel key-status clarification
+
+The app checks `TWELVE_DATA_API_KEY` inside the deployed server function at `/api/market/status`. A successful status response with `configured: true` confirms the variable is present in that deployment's runtime. The Vercel project settings can list the same variable separately for Production, Preview and Development; changing a value or environment target requires a new deployment for that environment. The key must remain a server-side Secret and must not use a public prefix.
+
 ## Current experience
 
 - **Market X-Ray** — instrument search, quote snapshot and recent historical OHLCV.
