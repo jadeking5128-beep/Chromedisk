@@ -346,3 +346,5 @@ html,body,#root{height:100%;min-height:0;overflow:hidden}
 .global-leave{margin:0 14px 14px;border:1px solid #383838;background:transparent;color:#aaa;padding:9px 11px;font:8px var(--mono);letter-spacing:.08em}
 .global-leave:hover{border-color:#777;color:#fff}
 @media(max-width:650px){.global-room{margin:0 0 22px}.global-room-head{padding:15px}.global-room-head h2{font-size:19px}.global-room-meta{padding:9px 13px;font-size:8px;flex-direction:column}.global-roster{padding:12px}.global-messages{height:clamp(210px,38vh,350px);padding:12px}.global-message{max-width:90%}.global-warning{font-size:8px}.global-room-offline{padding:20px 14px;font-size:9px}}
+
+@media(min-width:651px){.architecture{grid-row:5}.footer{grid-row:6}}
