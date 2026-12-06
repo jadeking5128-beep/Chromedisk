@@ -152,7 +152,7 @@
       const data = await marketApi("/api/market/search?q="+encodeURIComponent(query.trim()));
       if (!$("#"+targetId)) return;
       target.innerHTML = data.results.length ? data.results.map(item =>
-        '<button class="instrument-result" data-instrument="'+escapeHtml(item.symbol)+'" data-instrument-name="'+escapeHtml(item.name)+'" data-exchange="'+escapeHtml(item.exchange)+'"><span><b>'+escapeHtml(item.symbol)+'</b><small>'+escapeHtml(item.name)+'</small></span><em>'+escapeHtml([item.exchange,item.country].filter(Boolean).join(" · "))+'</em></button>'
+        '<button class="instrument-result" data-instrument="'+escapeHtml(item.symbol)+'" data-instrument-name="'+escapeHtml(item.name)+'" data-exchange="'+escapeHtml(item.exchange)+'"><span><b>'+escapeHtml(item.symbol)+'</b><small>'+escapeHtml(item.name)+'</small></span><em>'+escapeHtml([item.exchange,item.country,item.access&&item.access.global?"ACCESS "+item.access.global.toUpperCase():""].filter(Boolean).join(" · "))+'</em></button>'
       ).join("") : '<div class="market-message">NO MATCHING INSTRUMENTS FOUND.</div>';
       $$(".instrument-result",target).forEach(button=>button.addEventListener("click",()=>{
         activeInstrument=button.dataset.instrument;
