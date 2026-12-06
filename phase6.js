@@ -7,6 +7,7 @@
   const drawingTools = new Map();
   const pendingTrend = new Map();
   const lastPrices = new Map();
+  const replays = new Map();
   let toastTimer = null;
   const safeRead = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (_) { return fallback; } };
   const safeWrite = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} };
@@ -39,6 +40,7 @@
         '<div class="cd-research-grid"><section class="cd-tool-panel"><div class="cd-tool-panel-head"><b>PRICE ALERTS</b><small>LOCAL TO THIS BROWSER</small></div><div class="cd-alert-form"><select data-alert-direction aria-label="Alert direction"><option value="above">Crosses above</option><option value="below">Crosses below</option></select><input type="number" step="any" data-alert-price placeholder="Target price" aria-label="Target price"><button type="button" data-add-alert>ADD ALERT</button></div><div class="cd-alert-list" data-alert-list></div></section>' +
         '<section class="cd-tool-panel"><div class="cd-tool-panel-head"><b>EMA CROSSOVER TEST</b><small>LONG-ONLY / HISTORICAL</small></div><p class="cd-tool-note">EMA 9 / EMA 21 crossover, next-candle execution, 0.05% fee per side. Educational backtest; excludes slippage and market impact.</p><button type="button" class="cd-run-backtest" data-backtest>RUN BACKTEST</button><div class="cd-backtest-result" data-backtest-result>Run against the currently loaded candle history.</div></section></div>' +
         '<section class="cd-tool-panel cd-scanner-panel"><div class="cd-tool-panel-head"><b>GLOBAL MARKET SCAN</b><small>PROVIDER SNAPSHOT · NOT TICK DATA</small></div><button type="button" data-scan>LOAD GLOBAL SCAN</button><div class="cd-scan-grid" data-scan-results></div></section>' +
+        '<section class="cd-tool-panel cd-replay-panel"><div class="cd-tool-panel-head"><b>HISTORICAL CANDLE REPLAY</b><small>BAR-BY-BAR / NO FUTURE BARS</small></div><div class="cd-replay-controls"><button type="button" data-replay-reset>RESET</button><button type="button" data-replay-play>PLAY</button><button type="button" data-replay-step>STEP +1</button><button type="button" data-replay-end>LIVE END</button></div><input type="range" min="1" max="1" value="1" data-replay-range aria-label="Historical replay candle position"><div class="cd-replay-status" data-replay-status>WAITING FOR CANDLE HISTORY</div></section>' +
         '<p class="cd-tool-disclaimer">Indicators are calculated from the loaded provider candles. Alerts run only while this workspace is open. Historical tests do not predict future performance. Provider coverage, timestamps and delays vary.</p>' +
       '</div>';
     const wrap = card.querySelector(".cd-chart-wrap");
@@ -46,6 +48,7 @@
     else card.appendChild(details);
     details.addEventListener("change", event => {
       if (event.target.matches("[data-chart-type]")) applyChartType(key, event.target.value);
+      if (event.target.matches("[data-replay-range]")) { pauseReplay(key, details); const replay = replays.get(key); if (replay) { replay.cursor = Number(event.target.value); renderReplay(key, details); } }
       if (event.target.matches("[data-overlay]")) updateOverlays(key);
       if (event.target.matches("[data-osc]")) updateOscillators(key);
     });
@@ -55,6 +58,10 @@
       if (event.target.closest("[data-add-alert]")) addAlert(key, details);
       if (event.target.closest("[data-backtest]")) runBacktest(key, details);
       if (event.target.closest("[data-scan]")) loadScanner(details);
+      if (event.target.closest("[data-replay-reset]")) resetReplay(key, details);
+      if (event.target.closest("[data-replay-play]")) toggleReplay(key, details);
+      if (event.target.closest("[data-replay-step]")) stepReplay(key, details);
+      if (event.target.closest("[data-replay-end]")) endReplay(key, details);
       const remove = event.target.closest("[data-remove-alert]");
       if (remove) removeAlert(key, remove.dataset.removeAlert, details);
     });
@@ -74,6 +81,10 @@
   function rowsFor(key) {
     const data = get(key);
     return data && data.state ? data.state.candles.filter(x => Number.isFinite(Number(x.timestamp)) && [x.open,x.high,x.low,x.close].every(Number.isFinite)).slice().sort((a,b)=>a.timestamp-b.timestamp) : [];
+  }
+  function chartRowsFor(key) {
+    const rows=rowsFor(key), replay=replays.get(key);
+    return replay && replay.cursor < rows.length ? rows.slice(0,Math.max(1,replay.cursor)) : rows;
   }
   function ema(values, period) {
     const out = new Array(values.length).fill(null);
@@ -137,7 +148,7 @@
   }
   function updateOverlays(key) {
     const data=get(key);if(!data)return;
-    const card=data.state.node, view=data.view, rows=rowsFor(key);if(!rows.length)return;
+    const card=data.state.node, view=data.view, rows=chartRowsFor(key);if(!rows.length)return;
     const checks={
       ema9:$('[data-overlay="ema9"]',card)?.checked,
       ema21:$('[data-overlay="ema21"]',card)?.checked,
@@ -178,7 +189,7 @@
     ctx.textAlign="right";ctx.fillText(fmt(max,2),width-8,10);ctx.fillText(fmt(min,2),width-8,105);
   }
   function updateOscillators(key) {
-    const data=get(key);if(!data)return;const card=data.state.node,rows=rowsFor(key);if(!rows.length)return;
+    const data=get(key);if(!data)return;const card=data.state.node,rows=chartRowsFor(key);if(!rows.length)return;
     const show={rsi:$('[data-osc="rsi"]',card)?.checked,macd:$('[data-osc="macd"]',card)?.checked,atr:$('[data-osc="atr"]',card)?.checked};
     const rsiCanvas=$('[data-panel="rsi"]',card),macdCanvas=$('[data-panel="macd"]',card),atrCanvas=$('[data-panel="atr"]',card);
     [[rsiCanvas,show.rsi],[macdCanvas,show.macd],[atrCanvas,show.atr]].forEach(([c,on])=>{if(c)c.hidden=!on;});
@@ -187,7 +198,7 @@
     if(show.atr)drawCanvas(atrCanvas,atr(rows),{min:0,label:"ATR 14"});
   }
   function applyChartType(key, mode) {
-    const data=get(key);if(!data)return;const rows=rowsFor(key),view=data.view,lib=window.LightweightCharts;
+    const data=get(key);if(!data)return;const rows=chartRowsFor(key),view=data.view,lib=window.LightweightCharts;
     if(!rows.length||!view||!lib)return;
     const candleData=rows.map(x=>({time:Math.floor(Number(x.timestamp)),open:x.open,high:x.high,low:x.low,close:x.close}));
     if(mode==="heikin"){
@@ -217,11 +228,12 @@
     clearRenderedDrawings(key);
     const saved=safeRead(drawingStorage(key,interval),[]);
     const bucket=views.get(key)||{};
+    const visibleRows=chartRowsFor(key),lastVisible=visibleRows.length?Number(visibleRows[visibleRows.length-1].timestamp):Infinity;
     saved.forEach(item=>{
       if(item.type==="horizontal"){
         const line=data.view.candle.createPriceLine({price:item.price,color:"#ddd",lineWidth:1,lineStyle:2,axisLabelVisible:true,title:"LEVEL"});
         bucket.priceLines.push(line);
-      }else if(item.type==="trend"&&Array.isArray(item.points)&&item.points.length===2){
+      }else if(item.type==="trend"&&Array.isArray(item.points)&&item.points.length===2&&item.points.every(p=>Number(p.time)<=lastVisible)){
         const series=data.view.chart.addSeries(window.LightweightCharts.LineSeries,{color:"#cfcfcf",lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
         series.setData(item.points.slice().sort((a,b)=>Number(a.time)-Number(b.time)));
         bucket.trendLines.push(series);
@@ -258,6 +270,60 @@
       saved.push({type:"trend",points:[first,{time,price:Number(price)}]});safeWrite(store,saved);pendingTrend.delete(key);renderDrawings(key);drawingTools.set(key,null);
     }
     const card=data.state.node;card.querySelectorAll("[data-draw]").forEach(b=>b.classList.remove("active"));
+  }
+  function syncReplay(key) {
+    const data=get(key);if(!data)return;
+    const rows=rowsFor(key),interval=data.state.item.interval||"1day";
+    let replay=replays.get(key);
+    if(!replay||replay.interval!==interval){
+      if(replay?.timer)clearInterval(replay.timer);
+      replay={cursor:rows.length,interval,timer:null};replays.set(key,replay);
+    }else if(replay.cursor>=rows.length)replay.cursor=rows.length;
+    const details=data.state.node.querySelector(".cd-advanced");
+    if(details)updateReplayUI(key,details);
+  }
+  function pauseReplay(key,details) {
+    const replay=replays.get(key);if(replay?.timer){clearInterval(replay.timer);replay.timer=null;}
+    const button=details?.querySelector("[data-replay-play]");if(button)button.textContent="PLAY";
+  }
+  function updateReplayUI(key,details) {
+    const rows=rowsFor(key),replay=replays.get(key);if(!replay||!details)return;
+    const range=details.querySelector("[data-replay-range]"),status=details.querySelector("[data-replay-status]");
+    if(range){range.max=String(Math.max(1,rows.length));range.value=String(Math.max(1,Math.min(rows.length,replay.cursor||1)));}
+    if(status)status.textContent=(replay.cursor>=rows.length?"LIVE END":"REPLAY") + " · BAR " + Math.max(1,replay.cursor) + " / " + rows.length + " · " + replay.interval.toUpperCase();
+  }
+  function renderReplay(key,details) {
+    const data=get(key),replay=replays.get(key);if(!data||!replay)return;
+    const rows=rowsFor(key);replay.cursor=Math.max(1,Math.min(rows.length,replay.cursor||1));
+    applyChartType(key,data.state.node.querySelector("[data-chart-type]")?.value||"candles");
+    const visible=chartRowsFor(key);
+    data.view.volume.setData(visible.map(x=>({time:Math.floor(Number(x.timestamp)),value:Number(x.volume)||0,color:x.close>=x.open?"rgba(235,235,235,.28)":"rgba(110,110,110,.35)"})));
+    data.view.chart.timeScale().fitContent();
+    updateOverlays(key);updateOscillators(key);renderDrawings(key);updateReplayUI(key,details);
+  }
+  function resetReplay(key,details) {
+    pauseReplay(key,details);const replay=replays.get(key);if(!replay)return;
+    replay.cursor=1;renderReplay(key,details);
+  }
+  function toggleReplay(key,details) {
+    const replay=replays.get(key),rows=rowsFor(key);if(!replay||!rows.length)return;
+    if(replay.timer){pauseReplay(key,details);return;}
+    if(replay.cursor>=rows.length)replay.cursor=1;
+    const button=details.querySelector("[data-replay-play]");if(button)button.textContent="PAUSE";
+    renderReplay(key,details);
+    replay.timer=setInterval(()=>{
+      if(!get(key)){pauseReplay(key,details);return;}
+      if(replay.cursor>=rowsFor(key).length){pauseReplay(key,details);return;}
+      replay.cursor++;renderReplay(key,details);
+    },420);
+  }
+  function stepReplay(key,details) {
+    pauseReplay(key,details);const replay=replays.get(key);if(!replay)return;
+    replay.cursor=Math.min(rowsFor(key).length,Math.max(1,replay.cursor)+1);renderReplay(key,details);
+  }
+  function endReplay(key,details) {
+    pauseReplay(key,details);const replay=replays.get(key);if(!replay)return;
+    replay.cursor=rowsFor(key).length;renderReplay(key,details);
   }
   function alertStorage(key){return storageKey("alerts",key,"all");}
   function renderAlerts(key,details) {
@@ -345,7 +411,7 @@
     window.addEventListener("chromedisk:chart-updated",event=>{
       const key=event.detail?.key;if(!key)return;
       const data=get(key);if(!data)return;
-      const card=data.state.node;ensure(card);
+      const card=data.state.node;ensure(card);syncReplay(key);
       const type=card.querySelector("[data-chart-type]")?.value||"candles";
       applyChartType(key,type);updateOverlays(key);updateOscillators(key);renderDrawings(key);checkAlerts(key);
     });
