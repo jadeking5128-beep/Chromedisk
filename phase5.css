@@ -1,0 +1,9 @@
+/* Chromedisk live chart controls */
+.cd-live-toggle{border:1px solid #3a3a3a;background:#080808;color:#eee;padding:10px 13px;font:8px var(--mono,monospace);letter-spacing:.09em;cursor:pointer;transition:background .18s,color .18s,border-color .18s}
+.cd-live-toggle:hover{background:#eee;color:#050505;border-color:#eee}
+.cd-live-toggle[aria-pressed="false"]{color:#888;border-color:#292929}
+.cd-live-state{display:inline-flex;align-items:center;gap:6px;color:#aaa;font:8px var(--mono,monospace);letter-spacing:.07em}
+.cd-live-state:before{content:"";width:5px;height:5px;border-radius:50%;background:#eee;box-shadow:0 0 8px #aaa}
+.cd-market-card.is-loading .cd-live-state:before{animation:cd-live-pulse .9s ease-in-out infinite}
+@keyframes cd-live-pulse{50%{opacity:.25;box-shadow:0 0 0 transparent}}
+@media(max-width:760px){.cd-workspace-actions{display:flex;flex-wrap:wrap;gap:8px}.cd-live-toggle,.cd-refresh-all{flex:1}}
