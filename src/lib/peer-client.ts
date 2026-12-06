@@ -1,61 +1,31 @@
 import type { EncryptedPacket, PublicPreKeyBundle } from './secure-session'
-
-type SignalMessage = { type:string; from?:string; targetId?:string; bundle?:PublicPreKeyBundle; sdp?:string; candidate?:RTCIceCandidateInit; code?:string; message?:string }
-type Callbacks = { onEvent:(event:SignalMessage)=>void; onData:(packet:EncryptedPacket)=>void; onState:(state:string)=>void }
-
-export class PeerClient {
- private socket:WebSocket|null=null
- private pc:RTCPeerConnection|null=null
- private channel:RTCDataChannel|null=null
- private remoteId=''
- private localId=''
- private bundle:PublicPreKeyBundle|null=null
- private callbacks:Callbacks
- private pendingIce:RTCIceCandidateInit[]=[]
- constructor(callbacks:Callbacks){this.callbacks=callbacks}
- private emit(type:string,extra:Record<string,unknown>={}){if(!this.socket||this.socket.readyState!==WebSocket.OPEN)throw Error('Signaling socket is not connected');this.socket.send(JSON.stringify({type,...extra}))}
- async connect(serverUrl:string,localId:string,remoteId:string,bundle:PublicPreKeyBundle){
-  this.localId=localId;this.remoteId=remoteId.replace(/[^A-Z0-9]/g,'');this.bundle=bundle;
-  await new Promise<void>((resolve,reject)=>{
-   const socket=new WebSocket(serverUrl);this.socket=socket;
-   const timeout=window.setTimeout(()=>reject(new Error('Signaling connection timed out.')),15000);
-   socket.onopen=()=>{this.callbacks.onState('SIGNALING CONNECTED');this.emit('join',{satelliteId:localId});};
-   socket.onerror=()=>{window.clearTimeout(timeout);reject(new Error('Could not connect to the signaling service.'))};
-   socket.onclose=()=>this.callbacks.onState('SIGNALING DISCONNECTED');
-   socket.onmessage=event=>{
-    let message:SignalMessage;try{message=JSON.parse(String(event.data))}catch{return}
-    if(message.type==='joined'){window.clearTimeout(timeout);resolve();this.emit('key-bundle',{targetId:this.remoteId,bundle});this.emit('connect',{targetId:this.remoteId});return}
-    this.handle(message).catch(error=>this.callbacks.onEvent({type:'error',message:error instanceof Error?error.message:'Peer connection error'}))
-   };
+type Message={type:string;from?:string;targetId?:string;bundle?:PublicPreKeyBundle;sdp?:string;candidate?:RTCIceCandidateInit;code?:string;message?:string}
+type Hooks={onEvent:(m:Message)=>void;onData:(p:EncryptedPacket)=>void;onState:(s:string)=>void}
+export class PeerClient{
+ private socket:WebSocket|null=null;private pc:RTCPeerConnection|null=null;private channel:RTCDataChannel|null=null;private remoteId='';private localId='';private bundle:PublicPreKeyBundle|null=null;private hooks:Hooks;private queuedIce:RTCIceCandidateInit[]=[];
+ constructor(hooks:Hooks){this.hooks=hooks}
+ private sendSignal(type:string,extra:Record<string,unknown>={}){if(!this.socket||this.socket.readyState!==WebSocket.OPEN)throw Error('Signaling socket is not connected');this.socket.send(JSON.stringify({type,...extra}))}
+ async start(url:string,localId:string,bundle:PublicPreKeyBundle){
+  this.localId=localId;this.bundle=bundle;
+  await new Promise<void>((resolve,reject)=>{const ws=new WebSocket(url);this.socket=ws;const timeout=window.setTimeout(()=>reject(Error('Signaling connection timed out.')),20000);
+   ws.onopen=()=>{this.hooks.onState('SIGNALING CONNECTED');this.sendSignal('join',{satelliteId:localId})};
+   ws.onerror=()=>{window.clearTimeout(timeout);reject(Error('Could not connect to the signaling service.'))};
+   ws.onclose=()=>this.hooks.onState('SIGNALING DISCONNECTED');
+   ws.onmessage=e=>{let m:Message;try{m=JSON.parse(String(e.data))}catch{return}if(m.type==='joined'){window.clearTimeout(timeout);resolve();return}this.handle(m).catch(err=>this.hooks.onEvent({type:'error',message:err instanceof Error?err.message:'Peer transport failed'}))};
   });
  }
- private async handle(m:SignalMessage){
-  if(m.type==='offer'&&m.sdp){await this.ensurePeer(false);await this.pc!.setRemoteDescription({type:'offer',sdp:m.sdp});for(const c of this.pendingIce.splice(0))await this.pc!.addIceCandidate(c);const answer=await this.pc!.createAnswer();await this.pc!.setLocalDescription(answer);this.emit('answer',{targetId:m.from,sdp:answer.sdp});}
-  else if(m.type==='answer'&&m.sdp&&this.pc){await this.pc.setRemoteDescription({type:'answer',sdp:m.sdp});for(const c of this.pendingIce.splice(0))await this.pc.addIceCandidate(c);}
-  else if(m.type==='ice-candidate'&&m.candidate&&this.pc){if(this.pc.remoteDescription)await this.pc.addIceCandidate(m.candidate);else this.pendingIce.push(m.candidate)}
-  else if(m.type==='key-bundle'||m.type==='connect'||m.type==='error'||m.type==='reject'){this.callbacks.onEvent(m)}
+ request(remoteId:string){this.remoteId=remoteId.replace(/[^A-Z0-9]/g,'');if(!this.bundle)throw Error('Local pre-key bundle is unavailable');this.sendSignal('key-bundle',{targetId:this.remoteId,bundle:this.bundle});this.sendSignal('connect',{targetId:this.remoteId})}
+ private async handle(m:Message){
+  if(m.type==='offer'&&m.sdp){await this.ensurePeer(false);await this.pc!.setRemoteDescription({type:'offer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc!.addIceCandidate(c);const a=await this.pc!.createAnswer();await this.pc!.setLocalDescription(a);this.sendSignal('answer',{targetId:m.from,sdp:a.sdp})}
+  else if(m.type==='answer'&&m.sdp&&this.pc){await this.pc.setRemoteDescription({type:'answer',sdp:m.sdp});for(const c of this.queuedIce.splice(0))await this.pc.addIceCandidate(c)}
+  else if(m.type==='ice-candidate'&&m.candidate&&this.pc){if(this.pc.remoteDescription)await this.pc.addIceCandidate(m.candidate);else this.queuedIce.push(m.candidate)}
+  else if(m.type==='key-bundle'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
+  else if(m.type==='connect'&&m.from){this.remoteId=m.from;this.hooks.onEvent(m)}
+  else if(m.type==='error'||m.type==='reject'){this.hooks.onEvent(m)}
  }
- async accept(){
-  if(!this.bundle)throw Error('Local pre-key bundle is not ready.');
-  this.emit('key-bundle',{targetId:this.remoteId,bundle:this.bundle});
-  await this.ensurePeer(true);
-  const offer=await this.pc!.createOffer();await this.pc!.setLocalDescription(offer);
-  this.emit('offer',{targetId:this.remoteId,sdp:offer.sdp});
- }
- private async ensurePeer(createChannel:boolean){
-  if(this.pc)return;
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});this.pc=pc;
-  pc.onicecandidate=event=>{if(event.candidate)this.emit('ice-candidate',{targetId:this.remoteId,candidate:event.candidate.toJSON()})};
-  pc.onconnectionstatechange=()=>this.callbacks.onState(pc.connectionState.toUpperCase());
-  pc.ondatachannel=event=>this.attachChannel(event.channel);
-  if(createChannel)this.attachChannel(pc.createDataChannel('chromedisk-e2ee',{ordered:true}));
- }
- private attachChannel(channel:RTCDataChannel){
-  this.channel=channel;channel.onopen=()=>this.callbacks.onState('PEER CONNECTED');
-  channel.onclose=()=>this.callbacks.onState('PEER DISCONNECTED');
-  channel.onerror=()=>this.callbacks.onState('DATA CHANNEL ERROR');
-  channel.onmessage=event=>{try{const packet=JSON.parse(String(event.data)) as EncryptedPacket;if(typeof packet.type==='number'&&typeof packet.data==='string')this.callbacks.onData(packet)}catch{}};
- }
- send(packet:EncryptedPacket){if(!this.channel||this.channel.readyState!=='open')throw Error('Peer data channel is not open.');this.channel.send(JSON.stringify(packet))}
- close(){this.channel?.close();this.pc?.close();this.socket?.close(1000,'session ended');this.channel=null;this.pc=null;this.socket=null;this.pendingIce=[];this.callbacks.onState('DISCONNECTED')}
+ async accept(){if(!this.bundle||!this.remoteId)throw Error('No incoming peer request is pending');this.sendSignal('key-bundle',{targetId:this.remoteId,bundle:this.bundle});await this.ensurePeer(true);const offer=await this.pc!.createOffer();await this.pc!.setLocalDescription(offer);this.sendSignal('offer',{targetId:this.remoteId,sdp:offer.sdp})}
+ private async ensurePeer(createChannel:boolean){if(this.pc)return;const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});this.pc=pc;pc.onicecandidate=e=>{if(e.candidate)this.sendSignal('ice-candidate',{targetId:this.remoteId,candidate:e.candidate.toJSON()})};pc.onconnectionstatechange=()=>this.hooks.onState(pc.connectionState.toUpperCase());pc.ondatachannel=e=>this.attach(e.channel);if(createChannel)this.attach(pc.createDataChannel('chromedisk-signal',{ordered:true}))}
+ private attach(ch:RTCDataChannel){this.channel=ch;ch.onopen=()=>this.hooks.onState('PEER CONNECTED');ch.onclose=()=>this.hooks.onState('PEER DISCONNECTED');ch.onerror=()=>this.hooks.onState('DATA CHANNEL ERROR');ch.onmessage=e=>{try{const p=JSON.parse(String(e.data)) as EncryptedPacket;if(typeof p.type==='number'&&typeof p.data==='string')this.hooks.onData(p)}catch{}}}
+ send(packet:EncryptedPacket){if(!this.channel||this.channel.readyState!=='open')throw Error('Peer data channel is not open');this.channel.send(JSON.stringify(packet))}
+ close(){this.channel?.close();this.pc?.close();this.socket?.close(1000,'temporary session closed');this.channel=null;this.pc=null;this.socket=null;this.queuedIce=[];this.hooks.onState('DISCONNECTED')}
 }
