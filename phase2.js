@@ -124,7 +124,7 @@
       '<div class="cd-card-error" data-error hidden></div></article>';
   }
   function renderWorkspace(root, structure) {
-    for (const chart of tvCharts.values()) { try { chart.chart.remove(); } catch (_) {} }
+    for (const chart of tvCharts.values()) { try { chart.observer?.disconnect(); chart.chart.remove(); } catch (_) {} }
     tvCharts.clear();
     cards.clear();
     if (!structure && !markets.some(x => keyOf(x) === activeMarketKey)) activeMarketKey = keyOf(markets[0]);
@@ -423,6 +423,7 @@
   function drawChart(state) {
     if (drawTradingViewChart(state)) return;
     const canvas = $(".cd-chart", state.node);
+    if (canvas) canvas.hidden = false;
     if (!canvas || !state.candles.length) return;
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(300, rect.width || canvas.parentElement.clientWidth || 600);
