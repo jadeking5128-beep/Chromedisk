@@ -50,9 +50,10 @@ The WASM build script copies the generated module and binary into `public/signal
 
 - No Supabase, database, persistent message queue, or message history.
 - No account, email, phone, or password registration.
-- No identity/session snapshots in localStorage or IndexedDB. Protocol state remains in browser memory and is cleared when the session ends or the page is closed.
+- No identity/session snapshots in localStorage or IndexedDB. Protocol state is held in browser/WASM memory; session shutdown frees the exposed objects and releases references. This is not a guarantee of secure memory zeroization or forensic erasure.
 - Offline delivery is intentionally unsupported.
 - A Satellite ID is not proof of identity. Compare the displayed Signal identity fingerprints out-of-band before trusting a peer.
+- The initiating peer processes the responder's pre-key bundle. The responder establishes its receiving session by decrypting the first pre-key Signal message; both peers must not independently initiate from each other's bundles.
 - Signaling reveals connection metadata and network information such as ICE candidates. This design does not guarantee anonymity.
 - No claim of production-grade end-to-end security until the adapter build, protocol exchange, two-device tests, and independent review are complete.
 
