@@ -8,9 +8,9 @@ The product separates provider-sourced market data from educational examples. It
 
 Phase 1 adds a server-side Twelve Data adapter and a normalized market-data contract.
 
-- **Instrument search** — provider-backed symbol and company search.
+- **Instrument search** — provider-backed symbol and company search, including exchange, country and provider-plan access metadata.
 - **Quotes** — normalized latest quote fields, market-state metadata where supplied, and retrieval timestamps.
-- **Historical OHLCV** — normalized timestamp, open, high, low, close and volume records.
+- **Historical OHLCV** — normalized Unix timestamps, open, high, low, close and volume records, with exchange-aware requests.
 - **Server-side credentials** — the provider key is read only by Vercel Functions and is never exposed to browser JavaScript.
 - **Caching** — short-lived in-memory response caching plus Vercel CDN cache headers.
 - **Validation** — allow-listed intervals, symbol validation, bounded history requests and OHLC sanity checks.
