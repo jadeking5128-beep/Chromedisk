@@ -9,6 +9,7 @@
   const lastPrices = new Map();
   const replays = new Map();
   let toastTimer = null;
+  let resizeFrame = 0;
   const safeRead = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fallback; } catch (_) { return fallback; } };
   const safeWrite = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} };
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -425,7 +426,7 @@
       }
       checkAlerts(key);
     });
-    window.addEventListener("resize",()=>{const item=active();if(item)updateOscillators(item.key);});
+    window.addEventListener("resize",()=>{if(resizeFrame)return;resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;const item=active();if(item)updateOscillators(item.key);});},{passive:true});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
