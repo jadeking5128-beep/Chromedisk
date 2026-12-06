@@ -186,7 +186,7 @@ wss.on('connection', (socket) => {
       return
     }
 
-    if (!['connect', 'key-bundle', 'offer', 'answer', 'ice-candidate', 'reject', 'leave'].includes(message.type)) {
+    if (!['connect', 'key-bundle', 'offer', 'answer', 'ice-candidate', 'encrypted-packet', 'reject', 'leave'].includes(message.type)) {
       reject(socket, 'unsupported_type', 'Unsupported signaling message type.')
       return
     }
@@ -213,7 +213,15 @@ wss.on('connection', (socket) => {
     }
 
     const payload = { type: message.type, from: socket.satelliteId }
-    if (message.type === 'key-bundle') {
+    if (message.type === 'encrypted-packet') {
+      if (!message.packet || typeof message.packet !== 'object' ||
+          !Number.isInteger(message.packet.type) || typeof message.packet.data !== 'string' ||
+          message.packet.data.length > 12_000) {
+        reject(socket, 'invalid_packet', 'Invalid encrypted packet.')
+        return
+      }
+      payload.packet = message.packet
+    } else if (message.type === 'key-bundle') {
       if (!message.bundle || typeof message.bundle !== 'object' || JSON.stringify(message.bundle).length > 12_000) {
         reject(socket, 'invalid_bundle', 'Invalid pre-key bundle.');
         return;
