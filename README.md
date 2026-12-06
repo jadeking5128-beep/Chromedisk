@@ -58,12 +58,35 @@ The normal `npm run build` does not automatically compile Rust/WASM, so existing
 3. Review and minimize the adapter's exported API and vendored dependencies.
 4. Confirm that no secret material reaches browser storage, logs, analytics, or network requests.
 
+## Ephemeral signaling service
+
+The repository includes a Node.js WebSocket signaling service in `server/` intended for Render.
+
+- WebSocket endpoint: `/signal`; health endpoint: `/healthz`.
+- Keeps only currently connected Satellite ID → socket mappings in process memory.
+- Forwards connection requests, SDP offers/answers, and ICE candidates directly to online peers.
+- Does not accept application chat messages, maintain an offline queue, or write to a database or disk.
+- Disconnects and process restarts clear the in-memory peer directory.
+- Optional `ALLOWED_ORIGINS` environment variable restricts browser origins (comma-separated exact origins). Configure it to the Chromedisk frontend origin in Render.
+- Free Render instances may sleep when idle; the first connection after sleep can take time.
+
+Deploy from Render by creating a Node web service for this repository:
+- Build command: `npm install --prefix server --omit=dev`
+- Start command: `npm --prefix server start`
+- Region: Singapore
+- Plan: Free
+- Health check path: `/healthz`
+
+After deployment, set the frontend's signaling endpoint to `wss://YOUR-RENDER-SERVICE.onrender.com/signal`.
+
 ## Phase 2 — secure transport
 
 1. Establish actual Signal Protocol sessions using pre-key bundles and the Double Ratchet.
-2. Add short-lived signaling and relay transport without persistent message queues or conversation storage.
-3. Forward encrypted packets only; the relay must not receive plaintext, private identity keys, or session secrets.
+2. Integrate browser WebRTC DataChannels so application messages travel peer-to-peer rather than through the signaling service.
+3. Forward signaling metadata only; the service must never receive plaintext, private identity keys, or session secrets.
 4. Add two-device encryption/decryption, replay, disconnect, expiry, and cleanup tests.
+
+**Current status:** the signaling service is a transport foundation only. The frontend is not yet wired to it, and Signal Protocol session establishment, encrypted messaging, WebRTC negotiation, and two-device tests are not complete. Do not use this build for sensitive communication.
 
 ## Privacy design requirements
 
