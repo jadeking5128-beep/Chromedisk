@@ -316,7 +316,7 @@
     const button=details.querySelector("[data-replay-play]");if(button)button.textContent="PAUSE";
     renderReplay(key,details);
     replay.timer=setInterval(()=>{
-      if(!get(key)){pauseReplay(key,details);return;}
+      const current=get(key);if(!current||!current.state.node.isConnected){pauseReplay(key,details);return;}
       if(replay.cursor>=rowsFor(key).length){pauseReplay(key,details);return;}
       replay.cursor++;renderReplay(key,details);
     },420);
