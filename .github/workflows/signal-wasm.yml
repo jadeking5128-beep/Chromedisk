@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"
+      - "src/**"\n      - "server/**"
       - "scripts/**"
       - "vendor/libsignal-wasm"
       - ".gitmodules"
@@ -31,6 +31,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: recursive
+      - name: Fetch adapter's pinned upstream libsignal source
+        run: git clone --depth 1 --branch v0.102.3 https://github.com/signalapp/libsignal.git vendor/libsignal-wasm/vendor/libsignal
       - name: Install Rust and WebAssembly target
         uses: dtolnay/rust-toolchain@stable
         with:
