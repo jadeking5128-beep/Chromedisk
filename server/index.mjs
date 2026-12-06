@@ -246,7 +246,7 @@ wss.on('connection', (socket) => {
       payload.candidate = message.candidate
     }
 
-    // Signaling metadata only. No application messages are accepted or stored here.
+    // Forward signaling data and encrypted packets only. Nothing is queued or persisted.
     send(target, payload)
     send(socket, { type: 'relayed', targetId, signalType: message.type })
   })
