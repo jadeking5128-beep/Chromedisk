@@ -2,11 +2,11 @@ import type { EncryptedPacket, PublicPreKeyBundle } from './secure-session'
 type Message={type:string;from?:string;targetId?:string;bundle?:PublicPreKeyBundle;sdp?:string;candidate?:RTCIceCandidateInit;code?:string;message?:string}
 type Hooks={onEvent:(m:Message)=>void;onData:(p:EncryptedPacket)=>void;onState:(s:string)=>void}
 export class PeerClient{
- private socket:WebSocket|null=null;private pc:RTCPeerConnection|null=null;private channel:RTCDataChannel|null=null;private remoteId='';private localId='';private bundle:PublicPreKeyBundle|null=null;private hooks:Hooks;private queuedIce:RTCIceCandidateInit[]=[];
+ private socket:WebSocket|null=null;private pc:RTCPeerConnection|null=null;private channel:RTCDataChannel|null=null;private remoteId='';private bundle:PublicPreKeyBundle|null=null;private hooks:Hooks;private queuedIce:RTCIceCandidateInit[]=[];
  constructor(hooks:Hooks){this.hooks=hooks}
  private sendSignal(type:string,extra:Record<string,unknown>={}){if(!this.socket||this.socket.readyState!==WebSocket.OPEN)throw Error('Signaling socket is not connected');this.socket.send(JSON.stringify({type,...extra}))}
  async start(url:string,localId:string,bundle:PublicPreKeyBundle){
-  this.localId=localId;this.bundle=bundle;
+  this.bundle=bundle;
   await new Promise<void>((resolve,reject)=>{const ws=new WebSocket(url);this.socket=ws;const timeout=window.setTimeout(()=>reject(Error('Signaling connection timed out.')),20000);
    ws.onopen=()=>{this.hooks.onState('SIGNALING CONNECTED');this.sendSignal('join',{satelliteId:localId})};
    ws.onerror=()=>{window.clearTimeout(timeout);reject(Error('Could not connect to the signaling service.'))};
