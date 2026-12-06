@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-browser-runtime:
@@ -61,3 +61,13 @@ jobs:
           path: public/signal/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish browser runtime assets for Render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view signal-wasm-runtime >/dev/null 2>&1; then
+            gh release upload signal-wasm-runtime public/signal/libsignal_wasm.js public/signal/libsignal_wasm_bg.wasm --clobber
+          else
+            gh release create signal-wasm-runtime public/signal/libsignal_wasm.js public/signal/libsignal_wasm_bg.wasm --title "Chromedisk Signal WASM runtime" --notes "Experimental browser build of the pinned libsignal-wasm adapter. Not audited or Signal-endorsed." --target "$GITHUB_SHA"
+          fi
