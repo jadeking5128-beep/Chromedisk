@@ -115,9 +115,9 @@
       (structure ? "" : '<button data-card-remove="' + esc(encoded) + '" title="Remove market">×</button>') +
       '</div></div><div class="cd-quote-row"><div class="cd-price" data-price>—</div><div class="cd-change" data-change>WAITING FOR PROVIDER</div></div>' +
       '<div class="cd-quote-meta"><span>AS OF <b data-asof>—</b></span><span>MARKET <b data-market-state>—</b></span><span>VOLUME <b data-volume>—</b></span></div>' +
-      '<div class="cd-chart-controls"><div class="cd-frames">' + frames.map(([value, label]) =>
-        '<button data-card-frame="' + value + '" class="' + (timeframe === value ? "selected" : "") + '">' + label + '</button>'
-      ).join("") + '</div><div class="cd-indicators"><label><input type="checkbox" data-sma="20" checked> SMA 20</label><label><input type="checkbox" data-sma="50"> SMA 50</label></div></div>' +
+      '<div class="cd-chart-controls"><div class="cd-frames" role="group" aria-label="Chart timeframe">' + frames.map(([value, label]) =>
+        '<button type="button" data-card-frame="' + value + '" aria-pressed="' + (timeframe === value ? "true" : "false") + '" class="' + (timeframe === value ? "selected" : "") + '">' + label + '</button>'
+      ).join("") + '</div><div class="cd-indicators"><label><input type="checkbox" data-sma="20" checked> SMA 20</label><label><input type="checkbox" data-sma="50"> SMA 50</label><span class="cd-live-state"> ' + (timeframe === "1min" ? "1M · LIVE POLL" : timeframe.toUpperCase() + " · AUTO") + '</span></div></div>' +
       '<div class="cd-chart-wrap"><div class="cd-tv-chart" role="img" aria-label="' + esc(item.symbol) + ' provider candlestick chart"></div><canvas class="cd-chart" hidden></canvas><div class="cd-chart-loading" aria-hidden="true"><span>UPDATING MARKET DATA</span></div><div class="cd-chart-tooltip" hidden></div></div>' +
       '<div class="cd-chart-legend"><span><i class="cd-up"></i> UP CLOSE</span><span><i class="cd-down"></i> DOWN CLOSE</span><span>VOLUME / SMA OVERLAYS</span></div>' +
       '<div class="cd-chart-foot"><span data-chart-info>LOADING HISTORICAL OHLCV…</span><span data-source>PUBLIC FEED</span></div>' +
@@ -141,9 +141,9 @@
       const node = Array.from(root.querySelectorAll("[data-card]")).find(element => element.dataset.card === encodedKey);
       if (!node) return;
       const cached = dataCache.get(key);
-      const state = cached
+      const state = cached && cached.interval === (item.interval || "1day")
         ? { ...cached, item, node, hover: null, request: 0 }
-        : { item, node, candles: [], quote: null, interval: item.interval || "1day", hover: null, request: 0 };
+        : { item, node, candles: [], quote: cached?.quote || null, interval: item.interval || "1day", hover: null, request: 0 };
       cards.set(key, state);
       node.classList.add("cd-card-entering");
       requestAnimationFrame(() => { if (node.isConnected) node.classList.remove("cd-card-entering"); });
@@ -274,7 +274,17 @@
       if (!state) return;
       if (state.item.interval === frame.dataset.cardFrame) return;
       state.item.interval = frame.dataset.cardFrame;
-      $("[data-card-frame]", card).forEach(button => button.classList.toggle("selected", button === frame));
+      state.interval = frame.dataset.cardFrame;
+      state.request++;
+      $("[data-card-frame]", card).forEach(button => {
+        button.classList.toggle("selected", button === frame);
+        button.setAttribute("aria-pressed", button === frame ? "true" : "false");
+      });
+      const market = markets.find(x => keyOf(x) === key);
+      if (market) { market.interval = frame.dataset.cardFrame; persist(); }
+      if (activeStructure && keyOf(activeStructure) === key) activeStructure.interval = frame.dataset.cardFrame;
+      const liveLabel = $(".cd-live-state", card);
+      if (liveLabel) liveLabel.textContent = frame.dataset.cardFrame === "1min" ? "1M · LIVE POLL" : frame.dataset.cardFrame.toUpperCase() + " · AUTO";
       loadCard(key, false);
     }
   }
@@ -310,7 +320,7 @@
       const quoteError = (includeQuote || !state.quote) && values[1]?.status === "rejected" ? values[1].reason : null;
       renderQuote(state);
       const info = $("[data-chart-info]", state.node);
-      if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · UTC · " + (candleData.provider || "PUBLIC FEED");
+      if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · " + (candleData.provider || "PUBLIC FEED") + " · AUTO-REFRESH ENABLED";
       const source = $("[data-source]", state.node);
       if (source) source.textContent = candleData.provider || "PROVIDER";
       drawChart(state);
@@ -557,20 +567,32 @@
   }
   function startAutoRefresh() {
     clearInterval(quoteTimer);
-    quoteTimer = setInterval(() => {
+    const tick = async () => {
+      if (document.hidden) return;
+      const jobs = [];
       for (const [key, state] of cards) {
-        api(requestUrl("/api/market/quote", state.item)).then(q => {
-          if (!state.node.isConnected) return;
-          state.quote = q;
-          dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
-          renderQuote(state);
-          statusSidebar(true, "Public provider responses received");
-        }).catch(error => {
-          const err = $("[data-error]", state.node);
-          if (err) { err.hidden = false; err.textContent = message(error); }
-        });
+        if (!state.node.isConnected || state.node.classList.contains("is-loading")) continue;
+        // Refresh OHLCV as well as the quote: setData updates the developing
+        // provider candle without rebuilding the chart or resetting its viewport.
+        jobs.push(loadCard(key, true));
       }
-    }, 90000);
+      await Promise.allSettled(jobs);
+    };
+    const interval = () => {
+      const active = Array.from(cards.values()).find(x => x.node.isConnected);
+      return active?.item.interval === "1min" ? 15000 :
+        active?.item.interval === "5min" ? 30000 : 60000;
+    };
+    let currentDelay = interval();
+    quoteTimer = setInterval(() => {
+      const nextDelay = interval();
+      if (nextDelay !== currentDelay) {
+        clearInterval(quoteTimer);
+        currentDelay = nextDelay;
+        quoteTimer = setInterval(tick, currentDelay);
+      }
+      tick();
+    }, currentDelay);
   }
   function mount() {
     const root = $("#viewRoot");
