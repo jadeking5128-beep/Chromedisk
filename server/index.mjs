@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { Readable } from 'node:stream'
 import { WebSocketServer, WebSocket } from 'ws'
 
 const PORT = Number(process.env.PORT || 10000)
@@ -6,6 +7,7 @@ const MAX_MESSAGE_BYTES = 16 * 1024
 const MAX_MESSAGES_PER_WINDOW = 90
 const RATE_WINDOW_MS = 60_000
 const PEER_TTL_MS = 2 * 60 * 60 * 1000
+const SIGNAL_ASSET_BASE = process.env.SIGNAL_ASSET_BASE || 'https://github.com/jadeking5128-beep/Chromedisk/releases/download/signal-wasm-runtime'
 const ID_PATTERN = /^CD[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{12}$/
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
   .split(',')
@@ -15,8 +17,46 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 // This map contains live socket references only. It is never serialized or persisted.
 const onlinePeers = new Map()
 
-const httpServer = createServer((request, response) => {
-  if (request.url === '/healthz') {
+const httpServer = createServer(async (request, response) => {
+  const pathname = new URL(request.url || '/', 'http://localhost').pathname
+  if (pathname.startsWith('/signal/')) {
+    const origin = request.headers.origin
+    if (origin && allowedOrigins.length && !allowedOrigins.includes(origin)) {
+      response.writeHead(403, { 'cache-control': 'no-store' })
+      response.end('forbidden')
+      return
+    }
+    const filename = pathname.slice('/signal/'.length)
+    const mime = filename === 'libsignal_wasm.js' ? 'text/javascript; charset=utf-8'
+      : filename === 'libsignal_wasm_bg.wasm' ? 'application/wasm' : null
+    if (!mime || filename.includes('/') || filename.includes('..')) {
+      response.writeHead(404, { 'cache-control': 'no-store' })
+      response.end('not_found')
+      return
+    }
+    try {
+      const upstream = await fetch(`${SIGNAL_ASSET_BASE}/${filename}`, { redirect: 'follow' })
+      if (!upstream.ok || !upstream.body) {
+        response.writeHead(503, { 'cache-control': 'no-store' })
+        response.end('signal_runtime_not_published')
+        return
+      }
+      response.writeHead(200, {
+        'content-type': mime,
+        'access-control-allow-origin': origin || '*',
+        'cross-origin-resource-policy': 'cross-origin',
+        'cache-control': 'public, max-age=60',
+        'x-content-type-options': 'nosniff',
+      })
+      Readable.fromWeb(upstream.body).pipe(response)
+    } catch {
+      response.writeHead(502, { 'cache-control': 'no-store' })
+      response.end('signal_runtime_unavailable')
+    }
+    return
+  }
+
+  if (pathname === '/healthz') {
     response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
     response.end(JSON.stringify({
       status: 'ok',
