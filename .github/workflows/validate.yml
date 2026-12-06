@@ -29,6 +29,7 @@ jobs:
       - name: Validate API and shared modules
         run: |
           node --check lib/market-data.js
+          node --check lib/public-market.js
           node --check lib/global-markets.js
           for file in api/market/*.js; do
             node --check "$file"
