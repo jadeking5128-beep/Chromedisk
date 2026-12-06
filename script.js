@@ -114,6 +114,7 @@
 
   function pageHead(kicker,title,desc,extra=""){return '<div class="page-heading"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+desc+'</p></div>'+extra+'</div>'}
   let activeInstrument = "AAPL";
+  let activeExchange = "NASDAQ";
   let activeInterval = "1day";
   let marketRequestId = 0;
 
@@ -151,14 +152,15 @@
       const data = await marketApi("/api/market/search?q="+encodeURIComponent(query.trim()));
       if (!$("#"+targetId)) return;
       target.innerHTML = data.results.length ? data.results.map(item =>
-        '<button class="instrument-result" data-instrument="'+escapeHtml(item.symbol)+'" data-instrument-name="'+escapeHtml(item.name)+'"><span><b>'+escapeHtml(item.symbol)+'</b><small>'+escapeHtml(item.name)+'</small></span><em>'+escapeHtml([item.exchange,item.country].filter(Boolean).join(" · "))+'</em></button>'
+        '<button class="instrument-result" data-instrument="'+escapeHtml(item.symbol)+'" data-instrument-name="'+escapeHtml(item.name)+'" data-exchange="'+escapeHtml(item.exchange)+'"><span><b>'+escapeHtml(item.symbol)+'</b><small>'+escapeHtml(item.name)+'</small></span><em>'+escapeHtml([item.exchange,item.country].filter(Boolean).join(" · "))+'</em></button>'
       ).join("") : '<div class="market-message">NO MATCHING INSTRUMENTS FOUND.</div>';
       $$(".instrument-result",target).forEach(button=>button.addEventListener("click",()=>{
         activeInstrument=button.dataset.instrument;
+        activeExchange=button.dataset.exchange||"";
         const search=$("#instrumentSearch"); if(search) search.value=activeInstrument;
         const structureSearch=$("#structureSearch"); if(structureSearch) structureSearch.value=activeInstrument;
         target.innerHTML="";
-        loadInstrument(activeInstrument);
+        loadInstrument(activeInstrument,activeExchange);
       }));
     } catch (error) {
       target.innerHTML = '<div class="market-message error-message">'+escapeHtml(marketErrorText(error))+'</div>';
@@ -168,15 +170,16 @@
     if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
     return Number(value).toLocaleString(undefined,{maximumFractionDigits:digits});
   }
-  async function loadInstrument(symbol) {
+  async function loadInstrument(symbol,exchange=activeExchange) {
+    activeInstrument=symbol;activeExchange=exchange||"";
     const requestId=++marketRequestId;
     const quoteNode=$("#selectedQuote"), candleNode=$("#marketRecentCandles");
     if(quoteNode) quoteNode.innerHTML='<div class="market-message">LOADING VERIFIED PROVIDER RESPONSE…</div>';
     if(candleNode) candleNode.innerHTML='<div class="market-message">FETCHING HISTORICAL OHLCV…</div>';
     try {
       const [quote,candles]=await Promise.all([
-        marketApi("/api/market/quote?symbol="+encodeURIComponent(symbol)),
-        marketApi("/api/market/candles?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=12")
+        marketApi("/api/market/quote?symbol="+encodeURIComponent(symbol)+(exchange?"&exchange="+encodeURIComponent(exchange):"")),
+        marketApi("/api/market/candles?symbol="+encodeURIComponent(symbol)+(exchange?"&exchange="+encodeURIComponent(exchange):"")+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=12")
       ]);
       if(requestId!==marketRequestId)return;
       const change=quote.percentChange;
@@ -228,10 +231,10 @@
   }
   async function loadStructureCandles(){
     const node=$("#structureCandles");if(!node)return;
-    $("#structureSeriesTitle").textContent=activeInstrument+" · "+activeInterval;
+    $("#structureSeriesTitle").textContent=activeInstrument+(activeExchange?" · "+activeExchange:"")+" · "+activeInterval;
     node.innerHTML='<div class="market-message">FETCHING PROVIDER OHLCV…</div>';
     try{
-      const data=await marketApi("/api/market/candles?symbol="+encodeURIComponent(activeInstrument)+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=100");
+      const data=await marketApi("/api/market/candles?symbol="+encodeURIComponent(activeInstrument)+(activeExchange?"&exchange="+encodeURIComponent(activeExchange):"")+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=100");
       if(!$("#structureCandles"))return;
       node.innerHTML=renderCandleRows(data.candles,data.interval,data.cache);
     }catch(error){node.innerHTML='<div class="market-message error-message">'+escapeHtml(marketErrorText(error))+'</div>'}
