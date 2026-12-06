@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "src/**"\n      - "server/**"
+      - "src/**"
+      - "server/**"
       - "scripts/**"
       - "vendor/libsignal-wasm"
       - ".gitmodules"
