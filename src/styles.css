@@ -274,3 +274,33 @@ html,body,#root{height:100%;min-height:0;overflow:hidden}
  .signal-runtime{margin-top:7px}
  .action-row{margin-top:7px}
 }
+
+
+/* Precision motion pass: address reveal, panel state changes and tactile controls */
+.satellite-id{position:relative;display:block;animation:idMaterialize .9s cubic-bezier(.16,1,.3,1) both}
+.satellite-id:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 28%,#fff9 48%,transparent 64%);transform:translateX(-130%);animation:idSweep 1.15s .2s cubic-bezier(.2,.7,.2,1) both}
+.id-card{transition:border-color .45s ease,background .45s ease,transform .45s cubic-bezier(.2,.7,.2,1),box-shadow .45s ease}
+.id-card:hover{border-color:#666;box-shadow:0 14px 44px #fff08;transform:translateY(-2px)}
+.id-state .live-dot{transition:box-shadow .35s ease,transform .35s ease}
+.id-card:hover .id-state .live-dot{box-shadow:0 0 13px #fff9;transform:scale(1.25)}
+.tab{transition:color .3s ease,background .35s cubic-bezier(.2,.7,.2,1),transform .3s ease}
+.tab:active{transform:scale(.975)}
+.primary-button,.secondary-button,.copy-button,.icon-button{transition:color .3s ease,background .35s ease,border-color .35s ease,transform .3s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease}
+.primary-button:active:not(:disabled),.secondary-button:active:not(:disabled),.copy-button:active,.icon-button:active{transform:scale(.975)}
+.peer-input-wrap{transition:border-color .35s ease,background .35s ease,box-shadow .35s ease,transform .35s ease}
+.peer-input-wrap:focus-within{background:#0d0d0d;box-shadow:0 0 0 3px #fff0a;transform:translateY(-1px)}
+.signal-runtime{transition:border-color .4s ease,background .4s ease,transform .4s ease}
+.signal-runtime:hover{border-color:#555;background:#0c0c0c}
+.state-mark{transition:color .35s ease,opacity .35s ease}
+.chat-panel{transition:border-color .4s ease,box-shadow .4s ease}
+.chat-panel:focus-within{border-color:#555;box-shadow:0 18px 60px #000b,0 0 0 1px #ffffff08}
+.chat-compose input{transition:border-color .3s ease,background .3s ease,padding .3s ease}
+.chat-compose input:focus{background:#111}
+.message{transition:transform .25s ease,border-color .25s ease}
+.message:hover{transform:translateY(-1px);border-color:#555}
+.image-download{transition:opacity .25s ease,background .3s ease,border-color .3s ease,transform .25s ease}
+.image-download:hover{transform:translateY(-1px);border-color:#aaa}
+.notice{transition:opacity .25s ease}
+@keyframes idMaterialize{0%{opacity:0;filter:blur(9px);transform:translateY(9px);letter-spacing:.24em}65%{opacity:1;filter:blur(0);transform:translateY(0)}100%{letter-spacing:.075em}}
+@keyframes idSweep{0%{transform:translateX(-130%);opacity:0}18%{opacity:.9}100%{transform:translateX(130%);opacity:0}}
+@media(prefers-reduced-motion:reduce){.satellite-id,.satellite-id:after{animation:none!important}.id-card,.tab,.primary-button,.secondary-button,.copy-button,.icon-button,.peer-input-wrap,.signal-runtime,.chat-panel,.chat-compose input,.message,.image-download{transition:none!important}}
