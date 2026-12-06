@@ -18,7 +18,7 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
 const onlinePeers = new Map()
 const groupRooms = new Map() // room code -> Set of live Satellite IDs; memory only
 const MAX_GROUP_MEMBERS = 8
-const MAX_PUBLIC_ROOM_MEMBERS = 2000
+const MAX_PUBLIC_ROOM_MEMBERS = 32
 const GLOBAL_ROOM_ID = '22222222' // Reserved public room; address never expires.
 const GROUP_CODE_PATTERN = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{8}$/
 groupRooms.set(GLOBAL_ROOM_ID, new Set())
