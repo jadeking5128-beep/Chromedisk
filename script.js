@@ -113,14 +113,100 @@
   $("#profileButton").addEventListener("click",()=>showToast("LOCAL PREVIEW PROFILE · NO ACCOUNT CONNECTED"));
 
   function pageHead(kicker,title,desc,extra=""){return '<div class="page-heading"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+desc+'</p></div>'+extra+'</div>'}
+  let activeInstrument = "AAPL";
+  let activeInterval = "1day";
+  let marketRequestId = 0;
+
+  async function marketApi(path) {
+    const response = await fetch(path, { headers: { Accept: "application/json" } });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(payload.error && payload.error.message || "Market data request failed.");
+      error.code = payload.error && payload.error.code || "REQUEST_FAILED";
+      throw error;
+    }
+    return payload;
+  }
+  function marketErrorText(error) {
+    if (error.code === "PROVIDER_NOT_CONFIGURED") return "Connect a Twelve Data API key in Vercel Environment Variables to activate real market data.";
+    if (error.code === "PROVIDER_RATE_LIMIT") return "The provider rate limit has been reached. Wait before requesting more data.";
+    return error.message || "Market data is temporarily unavailable.";
+  }
+  async function refreshMarketStatus() {
+    const statusNode = $("#marketFeedStatus");
+    if (!statusNode) return;
+    try {
+      const status = await marketApi("/api/market/status");
+      statusNode.innerHTML = '<span class="feed-indicator '+(status.configured?"connected":"pending")+'"></span><b>'+(status.configured?"PROVIDER CONFIGURED":"API KEY REQUIRED")+'</b><small>'+escapeHtml(status.message)+'</small>';
+    } catch (error) {
+      statusNode.innerHTML = '<span class="feed-indicator pending"></span><b>STATUS UNAVAILABLE</b><small>'+escapeHtml(marketErrorText(error))+'</small>';
+    }
+  }
+  async function searchInstruments(query, targetId) {
+    const target = $("#"+targetId);
+    if (!target) return;
+    if (!query.trim()) { target.innerHTML = ""; return; }
+    target.innerHTML = '<div class="market-message">SEARCHING PROVIDER CATALOGUE…</div>';
+    try {
+      const data = await marketApi("/api/market/search?q="+encodeURIComponent(query.trim()));
+      if (!$("#"+targetId)) return;
+      target.innerHTML = data.results.length ? data.results.map(item =>
+        '<button class="instrument-result" data-instrument="'+escapeHtml(item.symbol)+'" data-instrument-name="'+escapeHtml(item.name)+'"><span><b>'+escapeHtml(item.symbol)+'</b><small>'+escapeHtml(item.name)+'</small></span><em>'+escapeHtml([item.exchange,item.country].filter(Boolean).join(" · "))+'</em></button>'
+      ).join("") : '<div class="market-message">NO MATCHING INSTRUMENTS FOUND.</div>';
+      $$(".instrument-result",target).forEach(button=>button.addEventListener("click",()=>{
+        activeInstrument=button.dataset.instrument;
+        const search=$("#instrumentSearch"); if(search) search.value=activeInstrument;
+        const structureSearch=$("#structureSearch"); if(structureSearch) structureSearch.value=activeInstrument;
+        target.innerHTML="";
+        loadInstrument(activeInstrument);
+      }));
+    } catch (error) {
+      target.innerHTML = '<div class="market-message error-message">'+escapeHtml(marketErrorText(error))+'</div>';
+    }
+  }
+  function formatMarketNumber(value, digits=4) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+    return Number(value).toLocaleString(undefined,{maximumFractionDigits:digits});
+  }
+  async function loadInstrument(symbol) {
+    const requestId=++marketRequestId;
+    const quoteNode=$("#selectedQuote"), candleNode=$("#marketRecentCandles");
+    if(quoteNode) quoteNode.innerHTML='<div class="market-message">LOADING VERIFIED PROVIDER RESPONSE…</div>';
+    if(candleNode) candleNode.innerHTML='<div class="market-message">FETCHING HISTORICAL OHLCV…</div>';
+    try {
+      const [quote,candles]=await Promise.all([
+        marketApi("/api/market/quote?symbol="+encodeURIComponent(symbol)),
+        marketApi("/api/market/candles?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=12")
+      ]);
+      if(requestId!==marketRequestId)return;
+      const change=quote.percentChange;
+      if(quoteNode) quoteNode.innerHTML='<div class="quote-heading"><div><span class="panel-index">SELECTED INSTRUMENT</span><h2>'+escapeHtml(quote.symbol)+'</h2><small>'+escapeHtml([quote.name,quote.exchange,quote.currency].filter(Boolean).join(" · "))+'</small></div><span class="provider-stamp">TWELVE DATA</span></div><div class="quote-price">'+formatMarketNumber(quote.price)+'</div><div class="quote-meta"><span>CHANGE <b class="'+(change>0?"up":change<0?"down":"")+'">'+(change===null?"—":(change>0?"+":"")+formatMarketNumber(change,2)+"%")+'</b></span><span>MARKET <b>'+escapeHtml(String(quote.marketState||"NOT REPORTED").toUpperCase())+'</b></span><span>AS OF <b>'+escapeHtml(quote.datetime||"NOT PROVIDED")+'</b></span></div><div class="quote-meta"><span>OPEN <b>'+formatMarketNumber(quote.open)+'</b></span><span>HIGH <b>'+formatMarketNumber(quote.high)+'</b></span><span>LOW <b>'+formatMarketNumber(quote.low)+'</b></span><span>VOLUME <b>'+formatMarketNumber(quote.volume,0)+'</b></span></div>';
+      if(candleNode) candleNode.innerHTML=renderCandleRows(candles.candles,candles.interval,candles.cache);
+      const stamp=$("#marketDataStamp");if(stamp)stamp.textContent="FETCHED "+new Date(quote.fetchedAt).toLocaleTimeString()+" · "+quote.provider;
+      const status=$("#marketFeedStatus");if(status)status.innerHTML='<span class="feed-indicator connected"></span><b>PROVIDER RESPONSE RECEIVED</b><small>Feed timing and exchange entitlements depend on your provider plan. Last response: '+escapeHtml(quote.fetchedAt)+'</small>';
+    } catch(error) {
+      if(requestId!==marketRequestId)return;
+      const message=marketErrorText(error);
+      if(quoteNode)quoteNode.innerHTML='<div class="market-message error-message">'+escapeHtml(message)+'</div>';
+      if(candleNode)candleNode.innerHTML='<div class="market-message error-message">No candle data loaded. '+escapeHtml(message)+'</div>';
+    }
+  }
+  function renderCandleRows(rows,interval,cache) {
+    if(!rows||!rows.length)return '<div class="market-message">THE PROVIDER RETURNED NO CANDLES FOR THIS SYMBOL AND INTERVAL.</div>';
+    return '<div class="candle-table-wrap"><table class="candle-table"><thead><tr><th>TIME (UTC)</th><th>OPEN</th><th>HIGH</th><th>LOW</th><th>CLOSE</th><th>VOLUME</th></tr></thead><tbody>'+rows.slice().reverse().map(row=>'<tr><td>'+escapeHtml(row.time)+'</td><td>'+formatMarketNumber(row.open)+'</td><td>'+formatMarketNumber(row.high)+'</td><td>'+formatMarketNumber(row.low)+'</td><td>'+formatMarketNumber(row.close)+'</td><td>'+formatMarketNumber(row.volume,0)+'</td></tr>').join("")+'</tbody></table></div><div class="data-footnote">'+rows.length+' OHLCV records · '+escapeHtml(interval)+' · UTC · CACHE '+escapeHtml(cache||"UNKNOWN")+'</div>';
+  }
   function renderOverview(){
     const root=$("#viewRoot");
-    root.innerHTML=pageHead("01 / GLOBAL OVERVIEW","The bigger picture.","A simulated snapshot for exploring market behaviour across regions. No live market feed is connected.",'<span class="data-badge"><i></i> SYNTHETIC DATASET</span>')+
-    '<div class="metric-grid"><article class="metric-card"><div class="metric-label">GLOBAL STUDY INDEX <span>01</span></div><strong>12,482.36</strong><div class="metric-bottom"><span class="change up">+0.62%</span><span>ILLUSTRATIVE</span></div>'+sparkline(2)+'</article><article class="metric-card"><div class="metric-label">REGIONAL BREADTH <span>02</span></div><strong>62 / 38</strong><div class="metric-bottom"><span>UP / DOWN SERIES</span><span>SIMULATED</span></div><div class="breadth-bar"><i></i><b></b></div></article><article class="metric-card"><div class="metric-label">STRUCTURE OBSERVATIONS <span>03</span></div><strong>08 <small>patterns</small></strong><div class="metric-bottom"><span>IN THIS SAMPLE</span><span>NOT SIGNALS</span></div>'+sparkline(6)+'</article><article class="metric-card"><div class="metric-label">SESSION STATUS <span>04</span></div><strong class="session-status">3 <small>regions</small></strong><div class="metric-bottom"><span>ROTATING SESSION WINDOWS</span><span>UTC</span></div><div class="session-mini"><i></i><i></i><i></i><i></i></div></article></div>'+
-    '<div class="content-grid overview-grid"><section class="panel market-panel"><div class="panel-heading"><div><span class="panel-index">A / GLOBAL UNIVERSE</span><h2>Market overview</h2></div><span class="panel-meta">SYNTHETIC SERIES · 5 ASSETS</span></div><div class="market-table-wrap"><table class="market-table"><thead><tr><th>INSTRUMENT</th><th>REGION</th><th>STUDY VALUE</th><th>CHANGE</th><th>TRACE</th><th>SAVE</th></tr></thead><tbody>'+markets.map(m=>'<tr><td><b>'+m.symbol+'</b><small>'+m.type+'</small></td><td>'+m.region+'</td><td class="numeric">'+m.value+'</td><td class="'+m.tone+'">'+m.change+'</td><td>'+sparkline(m.symbol.length)+'</td></tr>').join("")+'</tbody></table></div><div class="panel-note">All instruments and values shown here are fictional teaching examples.</div></section>'+
-    '<section class="panel context-panel"><div class="panel-heading"><div><span class="panel-index">B / MARKET CONTEXT</span><h2>Structure map</h2></div><span class="panel-meta">CONCEPTUAL</span></div><div class="structure-map"><div class="map-row"><span>UPWARD SEQUENCE</span><b class="up">HH / HL</b><i class="map-line"></i><small>DESCRIPTIVE</small></div><div class="map-row"><span>ROTATING RANGE</span><b>EQ / RANGE</b><i class="map-line"></i><small>DESCRIPTIVE</small></div><div class="map-row"><span>DOWNWARD SEQUENCE</span><b class="down">LH / LL</b><i class="map-line"></i><small>DESCRIPTIVE</small></div></div><button class="panel-link" data-go="structure">OPEN STRUCTURE LAB <span>↗</span></button></section></div>'+
-    '<div class="content-grid lower-grid"><section class="panel"><div class="panel-heading"><div><span class="panel-index">C / STUDY PATH</span><h2>Continue learning</h2></div><button class="plain-link" data-go="academy">VIEW ALL ↗</button></div><div class="learning-row"><span class="lesson-number">01</span><div><b>Market structure foundations</b><small>Understand swings, trends and ranges</small></div><span class="lesson-time">6 MIN</span><button class="arrow-button" data-go="academy">↗</button></div><div class="learning-row"><span class="lesson-number">02</span><div><b>Liquidity, without the myths</b><small>Separate observable behaviour from assumptions</small></div><span class="lesson-time">7 MIN</span><button class="arrow-button" data-go="academy">↗</button></div></section><section class="panel notice-panel"><span class="panel-index">IMPORTANT / DATA NOTE</span><h2>Study the model.<br>Question the model.</h2><p>Chromedisk examples are simulated. They are not live prices, predictions, trade recommendations or evidence of institutional activity.</p></section></div>';
-    renderWatchlist();root.onclick=event=>{const button=event.target.closest("[data-watch]");if(!button)return;const next=getWatchlist();const at=next.indexOf(button.dataset.watch);if(at>=0)next.splice(at,1);else next.push(button.dataset.watch);localStorage.setItem(watchKey,JSON.stringify(next));renderWatchlist()};bindGo();
+    root.innerHTML=pageHead("01 / REAL DATA FOUNDATION","The bigger picture.","Search global instruments and inspect provider-returned quotes and historical OHLCV. Data appears only when a provider key and instrument entitlement are available.",'<span class="data-badge"><i></i> PROVIDER DATA</span>')+
+    '<section class="panel market-feed-panel"><div class="panel-heading"><div><span class="panel-index">A / DATA CONNECTION</span><h2>Market data feed</h2></div><span class="panel-meta">SERVER-SIDE PROVIDER ADAPTER</span></div><div id="marketFeedStatus" class="feed-status"><span class="feed-indicator pending"></span><b>CHECKING CONFIGURATION</b><small>Checking provider credentials…</small></div><div class="provider-setup-note">Provider: Twelve Data · Credentials are read only by the server and are never sent to the browser. Configure <code>TWELVE_DATA_API_KEY</code> in Vercel.</div></section>'+
+    '<section class="panel instrument-panel"><div class="panel-heading"><div><span class="panel-index">B / INSTRUMENT DISCOVERY</span><h2>Find an instrument</h2></div><span class="panel-meta">GLOBAL SYMBOL SEARCH</span></div><form id="instrumentSearchForm" class="instrument-search-form"><input id="instrumentSearch" type="search" maxlength="64" placeholder="Search ticker or company name (e.g. AAPL, EUR/USD)" autocomplete="off"><button class="solid-button" type="submit">SEARCH ↗</button></form><div id="instrumentResults" class="instrument-results"></div></section>'+
+    '<section class="panel quote-panel"><div class="panel-heading"><div><span class="panel-index">C / MARKET SNAPSHOT</span><h2>Instrument quote</h2></div><span class="panel-meta" id="marketDataStamp">WAITING FOR REQUEST</span></div><div id="selectedQuote" class="selected-quote"><div class="market-message">Select an instrument or configure the provider to begin.</div></div></section>'+
+    '<section class="panel candles-panel"><div class="panel-heading"><div><span class="panel-index">D / HISTORICAL PRICE SERIES</span><h2>OHLCV records</h2></div><span class="panel-meta">REAL PROVIDER RESPONSE · NOT SYNTHETIC</span></div><div id="marketRecentCandles"><div class="market-message">Historical records will appear after an instrument is loaded.</div></div></section>'+
+    '<div class="content-grid lower-grid"><section class="panel"><div class="panel-heading"><div><span class="panel-index">E / YOUR RESEARCH</span><h2>Local watchlist</h2></div></div><div id="watchlistSummary"></div></section><section class="panel notice-panel"><span class="panel-index">DATA INTEGRITY</span><h2>Real data, explicit limitations.</h2><p>Every quote and candle is labelled with its provider and retrieval time. Coverage, delay, history and real-time access vary by instrument and subscription. Chromedisk does not infer missing prices or substitute generated values.</p></section></div>';
+    $("#instrumentSearchForm").addEventListener("submit",e=>{e.preventDefault();searchInstruments($("#instrumentSearch").value,"instrumentResults")});
+    $("#instrumentSearch").addEventListener("input",e=>{if(e.target.value.trim().length>=2)searchInstruments(e.target.value,"instrumentResults")});
+    renderWatchlist();refreshMarketStatus();loadInstrument(activeInstrument);
+    root.onclick=event=>{const button=event.target.closest("[data-remove-watch]");if(!button)return;localStorage.setItem(watchKey,JSON.stringify(getWatchlist().filter(x=>x!==button.dataset.removeWatch)));renderWatchlist()};
   }
   function getWatchlist(){try{return JSON.parse(localStorage.getItem(watchKey)||"[]")}catch(e){return []}}
   function renderWatchlist(){
@@ -131,16 +217,24 @@
     Array.from(document.querySelectorAll("[data-remove-watch]")).forEach(b=>b.addEventListener("click",()=>{localStorage.setItem(watchKey,JSON.stringify(getWatchlist().filter(x=>x!==b.dataset.removeWatch)));renderWatchlist()}));
   }
   function renderStructure(){
-    $("#viewRoot").innerHTML=pageHead("02 / CHART STUDY","Structure Lab.","Explore synthetic candle sequences and toggle educational annotations. Every chart is generated locally for demonstration.")+
-    '<div class="chart-toolbar"><div class="field-group"><label for="chartAsset">SERIES</label><select id="chartAsset"><option>North 100</option><option>Euro 40</option><option>Pacific 50</option><option>Aurum / USD</option><option>Digital 01</option></select></div><div class="timeframes" role="group" aria-label="Synthetic timeframe"><button class="selected" data-frame="1H">1H</button><button data-frame="4H">4H</button><button data-frame="1D">1D</button><button data-frame="1W">1W</button></div><span class="data-badge"><i></i> SIMULATED</span></div>'+
-    '<div class="panel chart-panel"><div class="panel-heading"><div><span class="panel-index">PRICE STRUCTURE / EXAMPLE SERIES</span><h2 id="chartTitle">North 100 <small>· 1H</small></h2></div><div class="chart-value"><b>124.82</b><span class="up">+0.62% <small>ILLUSTRATIVE</small></span><button class="plain-link" id="saveChartStudy">SAVE STUDY ↗</button></div></div><div class="chart-legend"><span><i class="legend-white"></i> SYNTHETIC CANDLES</span><span><i class="legend-zone"></i> ORDER BLOCK STUDY</span><span><i class="legend-dash"></i> REFERENCE LEVEL</span></div><div id="chartMount">'+chartSvg(2,54,true)+'</div><div class="chart-axis"><span>01:00</span><span>05:00</span><span>09:00</span><span>13:00</span><span>17:00</span><span>21:00</span></div></div>'+
-    '<div class="annotation-layout"><section class="panel annotation-panel"><div class="panel-heading"><div><span class="panel-index">ANNOTATION LAYERS</span><h2>Chart overlays</h2></div></div><div class="toggle-list"><label><span><b>Order block zones</b><small>Discretionary candle-origin annotation</small></span><input type="checkbox" checked data-overlay="ob"><i></i></label><label><span><b>Reference highs / lows</b><small>Prior visible swing points</small></span><input type="checkbox" checked data-overlay="levels"><i></i></label><label><span><b>Fair value gap</b><small>Three-candle range gap example</small></span><input type="checkbox" data-overlay="fvg"><i></i></label><label><span><b>Structure labels</b><small>BOS / CHoCH concept markers</small></span><input type="checkbox" data-overlay="labels"><i></i></label></div></section><section class="panel concept-note"><span class="panel-index">READ THE CHART</span><h2>Annotations are interpretations.</h2><p>Order blocks, BOS and CHoCH have discretionary definitions. Chromedisk uses simplified rules in its study examples so the visual language can be explored consistently.</p><button class="panel-link" data-go="academy">OPEN CONCEPT LIBRARY ↗</button></section></div>';
-    let seed=2,frame="1H",asset="North 100";const draw=()=>{$("#chartTitle").innerHTML=asset+' <small>· '+frame+'</small>';$("#chartMount").innerHTML=chartSvg(seed,54,{ob:$('[data-overlay="ob"]').checked,levels:$('[data-overlay="levels"]').checked,fvg:$('[data-overlay="fvg"]').checked,labels:$('[data-overlay="labels"]').checked})};
-    $("#chartAsset").addEventListener("change",e=>{asset=e.target.value;seed=e.target.selectedIndex+2;draw()});
-    $$("[data-frame]").forEach(b=>b.addEventListener("click",()=>{$$("[data-frame]").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");frame=b.dataset.frame;seed+=1;draw()}));
-    Array.from(document.querySelectorAll("[data-overlay]")).forEach(c=>c.addEventListener("change",()=>{draw();showToast("CHART LAYERS UPDATED")}));
-    $("#saveChartStudy").addEventListener("click",()=>{const all=getJournal();all.push({id:Date.now(),title:"Saved chart study — "+asset,concept:"Chart study",confidence:"Exploring",body:"Saved synthetic "+frame+" chart view for "+asset+". This is a visual study record, not a signal or prediction.",date:new Date().toISOString()});saveJournal(all);showToast("CHART STUDY SAVED TO JOURNAL")});
+    $("#viewRoot").innerHTML=pageHead("02 / HISTORICAL DATA","Structure Lab.","Phase 1 data validation: request real OHLCV history for a selected instrument. Interactive chart rendering and technical overlays are scheduled for Phase 2.")+
+    '<div class="panel instrument-panel"><div class="panel-heading"><div><span class="panel-index">INSTRUMENT / HISTORY QUERY</span><h2>Historical series</h2></div><span class="panel-meta">TWELVE DATA API</span></div><form id="structureSearchForm" class="instrument-search-form"><input id="structureSearch" type="search" maxlength="32" value="'+escapeHtml(activeInstrument)+'" placeholder="Ticker or provider symbol"><button class="solid-button" type="submit">LOAD SERIES ↗</button></form><div class="timeframes" role="group" aria-label="Historical interval"><button class="'+(activeInterval==="1min"?"selected":"")+'" data-frame="1min">1M</button><button class="'+(activeInterval==="5min"?"selected":"")+'" data-frame="5min">5M</button><button class="'+(activeInterval==="15min"?"selected":"")+'" data-frame="15min">15M</button><button class="'+(activeInterval==="1h"?"selected":"")+'" data-frame="1h">1H</button><button class="'+(activeInterval==="4h"?"selected":"")+'" data-frame="4h">4H</button><button class="'+(activeInterval==="1day"?"selected":"")+'" data-frame="1day">1D</button><button class="'+(activeInterval==="1week"?"selected":"")+'" data-frame="1week">1W</button></div></section>'+
+    '<section class="panel candles-panel"><div class="panel-heading"><div><span class="panel-index">RAW MARKET DATA / '+escapeHtml(activeInstrument)+'</span><h2 id="structureSeriesTitle">OHLCV history</h2></div><span class="panel-meta">UTC NORMALIZED</span></div><div id="structureCandles"><div class="market-message">Loading historical records…</div></div></section>'+
+    '<div class="annotation-layout"><section class="panel concept-note"><span class="panel-index">NORMALIZATION</span><h2>Consistent data contract.</h2><p>Every record is normalized to timestamp, open, high, low, close and volume. Missing volume remains null; invalid OHLC rows are excluded. Raw provider values are not fabricated.</p></section><section class="panel concept-note"><span class="panel-index">NEXT PHASE</span><h2>Chart rendering comes next.</h2><p>Phase 2 will render this normalized series with an interactive chart engine, crosshair, zoom, timeframe navigation and overlays calculated from the same source candles.</p></section></div>';
+    $("#structureSearchForm").addEventListener("submit",e=>{e.preventDefault();activeInstrument=$("#structureSearch").value.trim().toUpperCase();loadStructureCandles()});
+    $$("[data-frame]").forEach(button=>button.addEventListener("click",()=>{activeInterval=button.dataset.frame;$$("[data-frame]").forEach(x=>x.classList.toggle("selected",x===button));loadStructureCandles()}));
+    loadStructureCandles();
     bindGo();
+  }
+  async function loadStructureCandles(){
+    const node=$("#structureCandles");if(!node)return;
+    $("#structureSeriesTitle").textContent=activeInstrument+" · "+activeInterval;
+    node.innerHTML='<div class="market-message">FETCHING PROVIDER OHLCV…</div>';
+    try{
+      const data=await marketApi("/api/market/candles?symbol="+encodeURIComponent(activeInstrument)+"&interval="+encodeURIComponent(activeInterval)+"&outputsize=100");
+      if(!$("#structureCandles"))return;
+      node.innerHTML=renderCandleRows(data.candles,data.interval,data.cache);
+    }catch(error){node.innerHTML='<div class="market-message error-message">'+escapeHtml(marketErrorText(error))+'</div>'}
   }
   function renderLiquidity(){
     const items=[
