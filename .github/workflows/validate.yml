@@ -25,6 +25,7 @@ jobs:
           node --check script.js
           node --check phase2.js
           node --check phase3.js
+          node --check phase6.js
       - name: Validate API and shared modules
         run: |
           node --check lib/market-data.js
