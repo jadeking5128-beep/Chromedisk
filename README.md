@@ -9,7 +9,7 @@ Chromedisk is an experimental, account-free peer communication project with a mo
 - **Frontend:** React + TypeScript + Vite.
 - **Cryptography:** pinned third-party browser WASM adapter around Signal's Rust `libsignal` implementation.
 - **Peer transport:** WebRTC DataChannel. Chat payloads are intended to travel directly between peers.
-- **Signaling:** Node.js WebSocket service hosted on Render. It forwards temporary Satellite ID discovery, public pre-key bundles, SDP offers/answers, and ICE candidates.
+- **Signaling:** Node.js WebSocket service hosted on Render. It forwards temporary Satellite ID discovery, public pre-key bundles, SDP offers/answers, ICE candidates, and encrypted ciphertext packets when direct WebRTC is unavailable.
 - **Addressing:** Satellite IDs are random temporary addresses, not authentication credentials or encryption keys.
 
 ## Render signaling service
@@ -20,7 +20,7 @@ Chromedisk is an experimental, account-free peer communication project with a mo
 - Region: Singapore; free plan.
 - `ALLOWED_ORIGINS` is configured for the production Chromedisk origin.
 
-The server keeps only live Satellite ID → WebSocket references in process memory. It does not accept application chat messages, persist conversations, or maintain an offline queue. Connection metadata and ICE/SDP information pass through the signaling service; peers must both be online. Render's free service may sleep when idle.
+The server keeps only live Satellite ID → WebSocket references in process memory. It never receives plaintext chat content. It forwards Signal ciphertext immediately when used as a relay, and does not persist packets, conversations, or maintain an offline queue. Connection metadata and ICE/SDP information pass through the signaling service; peers must both be online. Render's free service may sleep when idle.
 
 ## Local development
 
@@ -62,7 +62,7 @@ The WASM build script copies the generated module and binary into `public/signal
 | --- | --- |
 | Monochrome frontend and temporary Satellite IDs | Implemented |
 | Render memory-only signaling service | Deployed |
-| Signaling relay for pre-key bundles and WebRTC negotiation | Implemented; deployment active |
+| Signaling + ciphertext-only relay for pre-key bundles and WebRTC negotiation | Implemented; deployment active |
 | In-memory Signal pre-key generation and session setup | Implemented in source; build validation pending |
 | WebRTC DataChannel chat transport | Implemented in source; two-device verification pending |
 | WASM build and frontend asset delivery | CI build + GitHub Release + Render proxy pipeline being validated |
