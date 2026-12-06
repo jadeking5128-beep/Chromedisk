@@ -25,10 +25,11 @@ These are public, unofficial market-data endpoints, not a guaranteed licensed re
 | GET /api/market/search?q=AAPL | Search public instrument metadata |
 | GET /api/market/quote?symbol=AAPL | Retrieve the latest available quote snapshot |
 | GET /api/market/candles?symbol=AAPL&interval=1day&outputsize=100 | Retrieve normalized OHLCV |
+| GET /api/market/global?category=ALL | Aggregate cross-asset market snapshots |
 
-Supported intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month. Provider coverage and intraday history vary.
+Supported candle intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month. Provider coverage and intraday history vary.
 
-## Multi-market workspace
+## Phase 2 — Multi-market chart workspace
 
 - Up to eight provider-searched instruments visible at once.
 - Independent quote requests and per-card timeframes.
@@ -38,9 +39,20 @@ Supported intervals: 1min, 5min, 15min, 30min, 1h, 4h, 1day, 1week, 1month. Prov
 - Manual per-card and grid refresh; quotes refresh every 90 seconds.
 - Browser-local market grid persistence.
 
+## Phase 3 — Global market infrastructure
+
+- Global Markets workspace covering equity indices, FX pairs, digital assets and commodity futures.
+- Cross-asset quote snapshot with source timestamp, region, provider status and partial-failure handling.
+- Bounded concurrency to reduce upstream request bursts.
+- Per-category filtering, local text filtering and manual refresh.
+- Two-minute refresh while the Global Markets view is active.
+- Server-side aggregation and CDN cache headers; no provider credentials are exposed to the browser.
+
+The curated symbol universe is a starting coverage set, not a complete directory of every global exchange or instrument. Public Yahoo Finance endpoints are unofficial and not an exchange-certified real-time feed. Some symbols may fail, return delayed data or have incomplete fields.
+
 ## Current experience
 
-Market X-Ray, Structure Lab, Liquidity Board, Global Sessions, Study Journal, Learning Centre and Replay Lab. Replay Lab scenarios are synthetic educational examples and are kept separate from provider-sourced data. Chart-based liquidity concepts are not actual order-book depth.
+Market X-Ray, Structure Lab, Global Markets, Liquidity Board, Global Sessions, Study Journal, Learning Centre and Replay Lab. Replay Lab scenarios are synthetic educational examples and are kept separate from provider-sourced data. Chart-based liquidity concepts are not actual order-book depth.
 
 ## Run locally
 
