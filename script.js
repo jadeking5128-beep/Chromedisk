@@ -2,8 +2,8 @@
   "use strict";
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
-  const releaseDate = new Date(2026, 11, 26, 0, 0, 0, 0);
-  const countdownStart = new Date(2026, 11, 6, 0, 0, 0, 0);
+  const RELEASE_AT = Date.UTC(2026, 11, 26, 0, 0, 0);
+  const COUNTDOWN_START = Date.UTC(2026, 11, 6, 0, 0, 0);
   const accessCode = "0011";
   const storeKey = "chromedisk-study-journal-v1";
   const watchKey = "chromedisk-watchlist-v1";
@@ -37,13 +37,25 @@
   const fmtTime = zone => new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date());
   function showToast(message){const t=$("#toast");t.textContent=message;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2400)}
   function tickCountdown(){
-    const now=new Date(),remaining=Math.max(0,releaseDate-now),s=Math.floor(remaining/1000);
-    const values=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
-    ["days","hours","minutes","seconds"].forEach((id,i)=>{const n=$("#"+id);if(n)n.textContent=String(values[i]).padStart(2,"0")});
-    const progress=$("#progress");if(progress)progress.style.width=(Math.min(1,Math.max(0,(now-countdownStart)/(releaseDate-countdownStart)))*100).toFixed(2)+"%";
-    const status=$("#status");if(status)status.textContent=remaining<=0?"RELEASE DAY":remaining<86400000?"FINAL HOURS":"RELEASE SEQUENCE ACTIVE";
+    const now = Date.now();
+    const remaining = Math.max(0, RELEASE_AT - now);
+    const totalSeconds = Math.ceil(remaining / 1000);
+    const values = [Math.floor(totalSeconds / 86400), Math.floor((totalSeconds % 86400) / 3600), Math.floor((totalSeconds % 3600) / 60), totalSeconds % 60];
+    ["days","hours","minutes","seconds"].forEach((id, i) => {
+      const node = document.getElementById(id);
+      if (node) node.textContent = String(values[i]).padStart(2, "0");
+    });
+    const progress = document.getElementById("progress");
+    if (progress) {
+      const elapsed = Math.min(1, Math.max(0, (now - COUNTDOWN_START) / (RELEASE_AT - COUNTDOWN_START)));
+      progress.style.width = (elapsed * 100).toFixed(2) + "%";
+    }
+    const status = document.getElementById("status");
+    if (status) status.textContent = remaining <= 0 ? "RELEASE DAY" : remaining < 86400000 ? "FINAL HOURS" : "RELEASE SEQUENCE ACTIVE";
   }
-  tickCountdown();setInterval(tickCountdown,1000);
+  tickCountdown();
+  setInterval(tickCountdown, 250);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tickCountdown(); });
 
   function openAccess(){accessModal.classList.add("open");accessModal.setAttribute("aria-hidden","false");document.body.classList.add("modal-open");setTimeout(()=>$("#accessCode").focus(),100)}
   function closeAccess(){accessModal.classList.remove("open");accessModal.setAttribute("aria-hidden","true");document.body.classList.remove("modal-open")}
