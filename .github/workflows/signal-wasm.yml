@@ -1,0 +1,60 @@
+name: Signal WASM build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "vendor/libsignal-wasm"
+      - ".gitmodules"
+      - "package.json"
+      - ".github/workflows/signal-wasm.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "vendor/libsignal-wasm"
+      - ".gitmodules"
+      - "package.json"
+      - ".github/workflows/signal-wasm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-browser-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with pinned Signal adapter
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Rust and WebAssembly target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install Protocol Buffers compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes protobuf-compiler
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Install app dependencies
+        run: npm ci
+      - name: Install adapter dependencies
+        run: npm --prefix vendor/libsignal-wasm install
+      - name: Compile Signal adapter to WebAssembly
+        run: npm run build:signal
+      - name: Type-check and build Chromedisk
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Upload browser WASM bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromedisk-signal-wasm
+          path: public/signal/
+          if-no-files-found: error
+          retention-days: 7
