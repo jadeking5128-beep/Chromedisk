@@ -2,7 +2,7 @@ name: Validate Chromedisk
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
 
@@ -34,3 +34,5 @@ jobs:
           for file in api/market/*.js; do
             node --check "$file"
           done
+      - name: Run market-data integrity tests
+        run: node --test tests/*.test.js
