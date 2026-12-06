@@ -8,9 +8,8 @@
     { symbol: "MSFT", exchange: "NASDAQ", name: "Microsoft Corporation" },
     { symbol: "NVDA", exchange: "NASDAQ", name: "NVIDIA Corporation" }
   ];
-  const frames = [
-    ["1h", "1H"], ["4h", "4H"], ["1day", "1D"], ["1week", "1W"]
-  ];
+  const frames = [["1min","1M"],["5min","5M"],["15min","15M"],["30min","30M"],["1h","1H"],["4h","4H"],["1day","1D"],["1week","1W"],["1month","1MO"]];
+  let activeMarketKey = (() => { try { return localStorage.getItem("chromedisk-active-market-v1") || ""; } catch (_) { return ""; } })();
   const cards = new Map();
   const dataCache = new Map();
   let markets = readMarkets();
@@ -65,7 +64,7 @@
   function requestUrl(path, item, interval) {
     return path + "?symbol=" + encodeURIComponent(item.symbol) +
       (item.exchange ? "&exchange=" + encodeURIComponent(item.exchange) : "") +
-      (interval ? "&interval=" + encodeURIComponent(interval) + "&outputsize=90" : "");
+      (interval ? "&interval=" + encodeURIComponent(interval) + "&outputsize=350" : "");
   }
   function statusSidebar(connected, text) {
     const box = $(".simulation-note");
@@ -90,10 +89,10 @@
   function workspaceHead(structure) {
     return '<div class="cd-workspace-head"><div><div class="eyebrow">' +
       (structure ? "02 / REAL CHART ENGINE" : "01 / MULTI-MARKET WORKSPACE") +
-      '</div><h2>' + (structure ? "Structure Lab." : "Markets in parallel.") +
+      '</div><h2>' + (structure ? "Structure Lab." : "Market workspace.") +
       '</h2><p>' + (structure
         ? "Inspect provider-sourced candles with independent timeframes, volume and moving averages."
-        : "Keep several instruments visible together. Every card loads its own provider quote and historical candles.") +
+        : "Inspect one instrument at a time in a full-width chart. Switch symbols from your watchlist or search the global catalogue.") +
       '</p></div><div class="cd-workspace-actions"><span class="cd-feed-state" id="cdFeedState"><i></i> CHECKING PROVIDER</span><button class="cd-refresh-all" id="cdRefreshAll">↻ REFRESH ALL</button></div></div>';
   }
   function searchMarkup(id) {
@@ -124,9 +123,11 @@
   }
   function renderWorkspace(root, structure) {
     cards.clear();
-    const selected = structure ? [{ ...activeStructure, interval: activeStructure.interval || "1day" }] : markets;
+    if (!structure && !markets.some(x => keyOf(x) === activeMarketKey)) activeMarketKey = keyOf(markets[0]);
+    const selected = structure ? [{ ...activeStructure, interval: activeStructure.interval || "1day" }] : [markets.find(x => keyOf(x) === activeMarketKey) || markets[0]];
     root.innerHTML = workspaceHead(structure) +
       (structure ? searchMarkup("cdStructureSearch") : searchMarkup("cdMarketSearch")) +
+      (structure ? "" : '<div class="cd-watchlist-strip"><span>WATCHLIST</span>' + markets.map(item => '<button type="button" data-select-market="' + esc(encodeURIComponent(keyOf(item))) + '" class="' + (keyOf(item) === activeMarketKey ? "selected" : "") + '"><b>' + esc(item.symbol) + '</b><small>' + esc(item.exchange || "PUBLIC") + '</small></button>').join("") + '</div>') +
       '<div class="cd-market-grid ' + (structure ? "single" : "") + '" id="cdMarketGrid">' +
       selected.map((item, index) => cardMarkup(item, index, structure)).join("") + '</div>' +
       '<div class="cd-workspace-foot"><span>DATA SOURCE: PUBLIC PROVIDERS · SERVER-SIDE API</span><span>NO GENERATED PRICES · COVERAGE VARIES BY INSTRUMENT</span></div>';
@@ -170,6 +171,8 @@
     root.addEventListener("click", onWorkspaceClick);
     root.addEventListener("change", onWorkspaceChange);
     root.addEventListener("pointermove", onChartPointer);
+    root.addEventListener("pointerdown", onChartPointerDown);
+    root.addEventListener("wheel", onChartWheel, { passive: false });
     root.addEventListener("pointerleave", onChartLeave, true);
     verifyStatus().then(status => {
       const state = $("#cdFeedState", root);
@@ -210,6 +213,8 @@
     }
   }
   function onWorkspaceClick(event) {
+    const selectMarket = event.target.closest("[data-select-market]");
+    if (selectMarket) { activeMarketKey = decodeURIComponent(selectMarket.dataset.selectMarket); try { localStorage.setItem("chromedisk-active-market-v1", activeMarketKey); } catch (_) {} renderWorkspace($("#viewRoot"), false); return; }
     const result = event.target.closest("[data-add-result]");
     if (result) {
       const target = result.dataset.target;
@@ -231,6 +236,8 @@
           return;
         }
         markets.push(next);
+        activeMarketKey = keyOf(next);
+        try { localStorage.setItem("chromedisk-active-market-v1", activeMarketKey); } catch (_) {}
         persist();
         const root = $("#viewRoot");
         if (root) renderWorkspace(root, false);
@@ -243,6 +250,7 @@
       const key = decodeURIComponent(remove.dataset.cardRemove);
       markets = markets.filter(x => keyOf(x) !== key);
       dataCache.delete(key);
+      if (activeMarketKey === key) activeMarketKey = keyOf(markets[0] || DEFAULTS[0]);
       if (!markets.length) markets = DEFAULTS.slice(0, 1).map(x => ({ ...x }));
       persist();
       renderWorkspace($("#viewRoot"), false);
@@ -288,20 +296,23 @@
     try {
       const jobs = [api(requestUrl("/api/market/candles", state.item, state.item.interval || "1day"))];
       if (includeQuote || !state.quote) jobs.push(api(requestUrl("/api/market/quote", state.item)));
-      const values = await Promise.all(jobs);
+      const values = await Promise.allSettled(jobs);
       if (requestId !== state.request || !state.node.isConnected) return;
-      const candleData = values[0];
+      if (values[0].status === "rejected") throw values[0].reason;
+      const candleData = values[0].value;
       state.candles = candleData.candles || [];
       state.interval = candleData.interval || state.item.interval || "1day";
-      if (includeQuote || !state.quote) state.quote = values[1];
+      if ((includeQuote || !state.quote) && values[1]?.status === "fulfilled") state.quote = values[1].value;
+      const quoteError = (includeQuote || !state.quote) && values[1]?.status === "rejected" ? values[1].reason : null;
       renderQuote(state);
       const info = $("[data-chart-info]", state.node);
       if (info) info.textContent = state.candles.length + " OHLCV BARS · " + candleData.interval + " · UTC · " + (candleData.provider || "PUBLIC FEED");
       const source = $("[data-source]", state.node);
       if (source) source.textContent = candleData.provider || "PROVIDER";
       drawChart(state);
+      if (quoteError && errorNode) { errorNode.hidden = false; errorNode.textContent = "Chart history loaded; quote unavailable: " + message(quoteError); }
       dataCache.set(key, { quote: state.quote, candles: state.candles, interval: state.interval });
-      statusSidebar(true, "Public provider response received");
+      statusSidebar(true, quoteError ? "Historical candles available; quote unavailable" : "Public provider response received");
     } catch (error) {
       if (requestId !== state.request || !state.node.isConnected) return;
       if (errorNode) {
@@ -358,7 +369,7 @@
     if (!canvas || !state.candles.length) return;
     const rect = canvas.getBoundingClientRect();
     const width = Math.max(300, rect.width || canvas.parentElement.clientWidth || 600);
-    const height = 280;
+    const height = 460;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -366,12 +377,15 @@
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
-    const rows = state.candles;
+    const allRows = state.candles;
+    const viewCount = Math.max(20, Math.min(allRows.length, state.viewCount || 120));
+    const viewEnd = Math.max(viewCount, Math.min(allRows.length, state.viewEnd || allRows.length));
+    const rows = allRows.slice(viewEnd - viewCount, viewEnd);
     const lows = rows.map(x => x.low);
     const highs = rows.map(x => x.high);
     const min = Math.min(...lows), max = Math.max(...highs);
     const span = Math.max(max - min, Math.abs(max) * 0.001, 0.000001);
-    const left = 12, right = width - 12, top = 18, priceBottom = 198, volumeTop = 222, bottom = 258;
+    const left = 18, right = width - 82, top = 28, priceBottom = 332, volumeTop = 362, bottom = 414;
     const y = value => priceBottom - ((value - (min - span * .06)) / (span * 1.12)) * (priceBottom - top);
     const xStep = (right - left) / rows.length;
     const candleWidth = Math.max(2, Math.min(10, xStep * .58));
@@ -382,7 +396,7 @@
       ctx.beginPath(); ctx.moveTo(left, yy); ctx.lineTo(right, yy); ctx.stroke();
       const value = max - span * i / 4;
       ctx.fillStyle = "#666"; ctx.font = "9px monospace"; ctx.textAlign = "right";
-      ctx.fillText(number(value, 4), right - 2, yy - 4);
+      ctx.fillText(number(value, 4), width - 5, yy - 4);
     }
     const maxVolume = Math.max(1, ...rows.map(x => Number(x.volume) || 0));
     rows.forEach((row, i) => {
@@ -419,8 +433,8 @@
       if (started) ctx.stroke();
     });
     ctx.fillStyle = "#555"; ctx.font = "8px monospace"; ctx.textAlign = "left";
-    ctx.fillText(rows[0]?.time || "", left, 274);
-    ctx.textAlign = "right"; ctx.fillText(rows[rows.length - 1]?.time || "", right, 274);
+    ctx.fillText(rows[0]?.time || "", left, 448);
+    ctx.textAlign = "right"; ctx.fillText(rows[rows.length - 1]?.time || "", right, 448);
     if (state.hover !== null && state.hover >= 0 && state.hover < rows.length) {
       const i = state.hover, row = rows[i], px = left + xStep * (i + .5);
       ctx.strokeStyle = "#aaa"; ctx.setLineDash([3, 4]);
@@ -436,6 +450,19 @@
       if (tooltip) tooltip.hidden = true;
     }
   }
+  function onChartPointerDown(event) {
+    const canvas = event.target.closest(".cd-chart"); if (!canvas) return;
+    const card = canvas.closest(".cd-market-card"), state = cards.get(decodeURIComponent(card.dataset.card));
+    if (!state) return; state.dragX = event.clientX - canvas.getBoundingClientRect().left; state.dragEnd = state.viewEnd || state.candles.length;
+  }
+  function onChartWheel(event) {
+    const canvas = event.target.closest(".cd-chart"); if (!canvas) return;
+    const card = canvas.closest(".cd-market-card"), state = cards.get(decodeURIComponent(card.dataset.card));
+    if (!state || !state.candles.length) return; event.preventDefault();
+    const count = state.viewCount || Math.min(120, state.candles.length);
+    state.viewCount = Math.max(20, Math.min(state.candles.length, Math.round(count * (event.deltaY < 0 ? .82 : 1.22))));
+    state.viewEnd = Math.max(state.viewCount, Math.min(state.candles.length, state.viewEnd || state.candles.length)); state.hover = null; drawChart(state);
+  }
   function onChartPointer(event) {
     const canvas = event.target.closest(".cd-chart");
     if (!canvas) return;
@@ -444,9 +471,16 @@
     if (!state || !state.candles.length) return;
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left;
-    const left = 12, right = rect.width - 12;
-    const step = (right - left) / state.candles.length;
-    state.hover = Math.max(0, Math.min(state.candles.length - 1, Math.floor((x - left) / step)));
+    const left = 18, right = rect.width - 82;
+    if (event.buttons === 1 && state.dragX !== undefined) {
+      const step = (right - left) / Math.max(1, state.viewCount || 120);
+      const shift = Math.round((state.dragX - x) / step);
+      state.viewEnd = Math.max(state.viewCount || 120, Math.min(state.candles.length, (state.dragEnd || state.candles.length) + shift));
+      drawChart(state); return;
+    }
+    const visible = Math.max(20, Math.min(state.candles.length, state.viewCount || 120));
+    const step = (right - left) / visible;
+    state.hover = Math.max(0, Math.min(visible - 1, Math.floor((x - left) / step)));
     drawChart(state);
   }
   function onChartLeave(event) {
