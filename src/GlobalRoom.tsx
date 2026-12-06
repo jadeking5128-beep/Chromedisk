@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { LockKeyhole, Radio, Send, Users, Image as ImageIcon, Check, AlertCircle } from 'lucide-react'
+import { LockKeyhole, Radio, Send, Users, Image as ImageIcon, AlertCircle } from 'lucide-react'
 import { SecureSession, type EncryptedPacket, type PublicPreKeyBundle } from './lib/secure-session'
 import type { PeerClient } from './lib/peer-client'
 
