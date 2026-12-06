@@ -111,7 +111,7 @@ export default function GlobalRoom({ online, peer, localId, registerHandler }: {
  async function sendImage(file?:File){
   if(!file)return
   if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){setStatus('Choose a JPEG, PNG, WebP or GIF image.');return}
-  if(file.size>192*1024){setStatus('Images are limited to 192 KB on this temporary transport.');return}
+  if(file.size>32*1024){setStatus('Global Room images are limited to 32 KB to stay within the signaling rate limit.');return}
   if(!allReady){setStatus('Every current member must establish and verify a Signal fingerprint first.');return}
   setBusy(true)
   try{
