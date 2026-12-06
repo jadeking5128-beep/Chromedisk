@@ -16,6 +16,7 @@
   let markets = readMarkets();
   let searchTimer = null;
   let quoteTimer = null;
+  let autoRefreshEnabled = true;
   const searchRequests = new Map();
   let observer = null;
   let activeStructure = { symbol: "AAPL", exchange: "NASDAQ", name: "Apple Inc." };
@@ -95,7 +96,7 @@
       '</h2><p>' + (structure
         ? "Inspect provider-sourced candles with independent timeframes, volume and moving averages."
         : "Inspect one instrument at a time in a full-width chart. Switch symbols from your watchlist or search the global catalogue.") +
-      '</p></div><div class="cd-workspace-actions"><span class="cd-feed-state" id="cdFeedState"><i></i> CHECKING PROVIDER</span><button class="cd-refresh-all" id="cdRefreshAll">↻ REFRESH CHART</button></div></div>';
+      '</p></div><div class="cd-workspace-actions"><span class="cd-feed-state" id="cdFeedState"><i></i> CHECKING PROVIDER</span><button class="cd-live-toggle" id="cdToggleLive" type="button" aria-pressed="true">Ⅱ PAUSE UPDATES</button><button class="cd-refresh-all" id="cdRefreshAll">↻ REFRESH CHART</button></div></div>';
   }
   function searchMarkup(id) {
     return '<section class="panel cd-search-panel"><form class="cd-search-form" id="' + id + '">' +
@@ -172,6 +173,14 @@
       searchTimer = setTimeout(() => search(input.value.trim(), formId + "Results", structure), 380);
     });
     $("#cdRefreshAll", root).addEventListener("click", () => refreshAll(true));
+    $("#cdToggleLive", root)?.addEventListener("click", event => {
+      autoRefreshEnabled = !autoRefreshEnabled;
+      event.currentTarget.textContent = autoRefreshEnabled ? "Ⅱ PAUSE UPDATES" : "▶ RESUME UPDATES";
+      event.currentTarget.setAttribute("aria-pressed", autoRefreshEnabled ? "true" : "false");
+      const labels = $(".cd-live-state", root);
+      labels.forEach(node => { node.textContent = autoRefreshEnabled ? "AUTO UPDATE ON" : "UPDATES PAUSED"; });
+      if (autoRefreshEnabled) refreshAll(true);
+    });
     if (root.dataset.cdChartHandlers !== "ready") {
       root.addEventListener("click", onWorkspaceClick);
       root.addEventListener("change", onWorkspaceChange);
@@ -188,7 +197,7 @@
         state.innerHTML = '<i></i> ' + ((status?.configured || status?.status === "public_feed" || status?.provider) ? "PUBLIC FEED AVAILABLE" : "PUBLIC FEED UNAVAILABLE");
       }
     });
-    if (!structure) startAutoRefresh();
+    startAutoRefresh();
   }
   async function search(query, targetId, structure) {
     const target = $("#" + targetId);
@@ -571,7 +580,7 @@
   function startAutoRefresh() {
     clearInterval(quoteTimer);
     const tick = async () => {
-      if (document.hidden) return;
+      if (document.hidden || !autoRefreshEnabled) return;
       const jobs = [];
       for (const [key, state] of cards) {
         if (!state.node.isConnected || state.node.classList.contains("is-loading")) continue;
