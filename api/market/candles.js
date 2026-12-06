@@ -12,6 +12,8 @@ module.exports = async function handler(req, res) {
   }
   try {
     const symbol = validateSymbol(req.query.symbol);
+    const exchange = req.query.exchange ? String(req.query.exchange).trim().toUpperCase() : "";
+    if (exchange && !/^[A-Z0-9 ._-]{2,24}$/.test(exchange)) return res.status(400).json({ error: { code: "INVALID_EXCHANGE", message: "Enter a valid exchange name." } });
     const interval = String(req.query.interval || "1day");
     if (!INTERVALS.has(interval)) {
       return res.status(400).json({ error: { code: "INVALID_INTERVAL", message: "Unsupported candle interval." } });
@@ -19,13 +21,13 @@ module.exports = async function handler(req, res) {
     const requested = Number.parseInt(req.query.outputsize || "100", 10);
     const outputsize = Number.isFinite(requested) ? Math.max(1, Math.min(500, requested)) : 100;
     const payload = await request("/time_series", {
-      symbol, interval, outputsize, order: "asc", timezone: "UTC", format: "JSON"
+      symbol, exchange: exchange || undefined, interval, outputsize, order: "asc", timezone: "UTC", format: "JSON"
     }, interval === "1min" || interval === "5min" ? 10 : 30);
 
     const values = Array.isArray(payload.values) ? payload.values : [];
     const candles = values.map(row => ({
       time: row.datetime || null,
-      timestamp: row.timestamp ? Number(row.timestamp) : null,
+      timestamp: row.timestamp ? Number(row.timestamp) : (row.datetime ? Math.floor(Date.parse(row.datetime.replace(" ", "T") + (row.datetime.includes("T") ? "" : "Z")) / 1000) : null),
       open: Number(row.open),
       high: Number(row.high),
       low: Number(row.low),
